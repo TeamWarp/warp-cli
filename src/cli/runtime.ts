@@ -937,9 +937,17 @@ const sdkClientOptions = async (
     defaultHeaders: {
       'X-Scalar-Lang': 'cli',
       'X-Scalar-Runtime': 'cli',
-      'X-Scalar-CLI-Command': command.name(),
+      'X-Scalar-CLI-Command': commandPathOf(command).join(' '),
     },
   };
+};
+
+// The path below the program as Commander registered it: an alias resolves to its command's name.
+const commandPathOf = (command: Command): string[] => {
+  const path: string[] = [];
+  for (let current: Command | null = command; current?.parent; current = current.parent)
+    path.unshift(current.name());
+  return path;
 };
 
 const applyStoredCredentials = async (

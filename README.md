@@ -125,7 +125,7 @@ man warp-<resource>-<command>
 
 ## Authentication
 
-Pass credentials to the generated client constructor. Environment variables are read automatically when supported by the target runtime.
+Pass credentials as the flags below on any command. A credential that names an environment variable is read from it when its flag is not passed.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |

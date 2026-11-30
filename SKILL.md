@@ -16,7 +16,7 @@ brew install TeamWarp/tap/warp
 
 ## Client setup and authentication
 
-Provide credentials using the options below. Environment variables are read automatically when the target runtime supports them:
+Pass credentials as the flags below on any command. A credential that names an environment variable is read from it when its flag is not passed.
 
 - `--api-key` (env: `WARP_API_KEY`) — Credential for the apiKey scheme.
 
