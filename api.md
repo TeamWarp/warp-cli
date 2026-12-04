@@ -100,7 +100,7 @@ List company health plans. Defaults to active plans. A plan whose effectiveEndDa
 warp benefits:health-plans list \
   --api-key "$WARP_API_KEY" \
   --limit 'limit' \
-  --statuses '["active"]'
+  --status 'active'
 ```
 
 #### Get Health Plan
@@ -123,7 +123,7 @@ List company retirement plans. Defaults to active plans. A plan whose effectiveE
 warp benefits:retirement-plans list \
   --api-key "$WARP_API_KEY" \
   --limit 'limit' \
-  --statuses '["active"]'
+  --status 'active'
 ```
 
 #### Create Retirement Plan
@@ -163,10 +163,7 @@ Health plan reads and retirement plan and payroll benefit deduction management.
 List current payroll benefit deductions. Defaults to active deductions. A deduction whose effectiveEndDate has elapsed is reported and filtered as terminated.
 
 ```sh
-warp benefits:deductions list \
-  --api-key "$WARP_API_KEY" \
-  --limit 'limit' \
-  --statuses '["active"]'
+warp benefits:deductions list --api-key "$WARP_API_KEY" --limit 'limit' --status 'active'
 ```
 
 #### Create Benefit Deduction
@@ -510,7 +507,7 @@ Read stored pay-split configurations without changing banking instructions or gu
 List stored pay-split configurations, newest first. Defaults to active. Requires workers banking and profile read scopes plus the applicable US or global compensation read scope.
 
 ```sh
-warp pay-splits list --api-key "$WARP_API_KEY" --limit 'limit' --statuses '["active"]'
+warp pay-splits list --api-key "$WARP_API_KEY" --limit 'limit' --status 'active'
 ```
 
 ### Get pay split

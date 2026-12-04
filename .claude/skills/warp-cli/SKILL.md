@@ -31,17 +31,17 @@ Do not run `warp login` from a script or an agent: a flow that reads a credentia
 ```sh
 warp [resource] [command] [flags]
 
-warp benefits:health-plans list --limit 'limit' --statuses '["active"]'
+warp benefits:health-plans list --limit 'limit' --status 'active'
 ```
 
 Command and flag names are generated from the API description — do not guess them. Run `warp <resource> --help`, or look the command up in [api.md](../../../api.md), before running one.
 
-- On the commands generated from the API, a flag or credential whose value begins with `@` is read from a file (`--FLAG @./body.json`), and a JSON object of inputs can be piped on stdin instead of passed as flags. The global options (`--base-url`, `--format` and the rest) are read exactly as written.
+- On the commands generated from the API, a flag or credential whose value begins with `@` is read from a file (`--FLAG @./body.json`), and a JSON object of inputs can be piped on stdin instead of passed as flags. A piped key that no flag declares is sent in the request body; a command that sends no body leaves it out. The global options (`--base-url`, `--format` and the rest) are read exactly as written.
 
 ## Scripting and agents
 
 - Pass `--format toon` for token-efficient structured output: a uniform list collapses into one header plus a row per item, with a definitive `[N]` count. Use `--format json` when the output is fed to a JSON parser.
-- Use `--max-items <count>` to bound paginated, streaming, and WebSocket commands before they fill the context, and `--transform <dot.path>` to keep only the field you need.
+- Use `--max-items <count>` to bound paginated, streaming, and WebSocket commands before they fill the context, and `--transform <path>` (GJSON syntax, such as `data.#.id`) to keep only the fields you need.
 - Endpoint commands never prompt, so they are safe to run non-interactively.
 - Branch on the exit status rather than on stderr text: `0` success, `1` `error`, `2` `usage`, `10` `auth-failed`, `11` `not-found`, `12` `rate-limited`, `13` `client-error`, `14` `server-error`, `15` `connection-error`. A failed request repeats its class on stderr as a stable `code`, with a `hint` when there is a concrete next step; exit `2` is a plain message with no structured body, because the command never ran.
 - A failed request prints a structured error to standard error — the API's `message`, a stable `code`, the HTTP `status`, the `requestId`, a `hint` where one applies, and the API's parsed JSON error under `body` — so pass `--format-error json` and read the fields rather than the text.
