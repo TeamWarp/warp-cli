@@ -10,6 +10,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -61,6 +62,81 @@ const HAS_LOGIN: boolean = true;
  * to a shell startup file, which `uninstall` then names as something removing the executable leaves.
  */
 const HAS_INSTALL_SCRIPT: boolean = false;
+
+/**
+ * File names of the man pages this release ships. `uninstall` names the ones an install put beside
+ * the executable, exactly, rather than a `<bin>-*.1` glob that could match another tool's pages.
+ */
+const MAN_PAGES: readonly string[] = [
+  'warp.1',
+  'warp-login.1',
+  'warp-logout.1',
+  'warp-benefits-health-plans-list.1',
+  'warp-benefits-health-plans-get.1',
+  'warp-benefits-retirement-plans-list.1',
+  'warp-benefits-retirement-plans-create.1',
+  'warp-benefits-retirement-plans-get.1',
+  'warp-benefits-retirement-plans-update.1',
+  'warp-benefits-deductions-list.1',
+  'warp-benefits-deductions-create.1',
+  'warp-benefits-deductions-get.1',
+  'warp-benefits-deductions-update.1',
+  'warp-company-list.1',
+  'warp-custom-fields-list.1',
+  'warp-custom-fields-create.1',
+  'warp-custom-fields-get.1',
+  'warp-custom-fields-update.1',
+  'warp-custom-fields-archive.1',
+  'warp-custom-fields-create-option.1',
+  'warp-custom-fields-update-option.1',
+  'warp-custom-fields-delete-option.1',
+  'warp-custom-fields-archive-option.1',
+  'warp-custom-fields-list-values.1',
+  'warp-custom-fields-upsert-value.1',
+  'warp-custom-fields-clear-value.1',
+  'warp-departments-list.1',
+  'warp-departments-create.1',
+  'warp-departments-update.1',
+  'warp-i9-verifications-list.1',
+  'warp-i9-verifications-get.1',
+  'warp-bank-accounts-list.1',
+  'warp-bank-accounts-get.1',
+  'warp-levels-list.1',
+  'warp-offers-list.1',
+  'warp-offers-create.1',
+  'warp-offers-void.1',
+  'warp-offers-extend-deadline.1',
+  'warp-offers-resend.1',
+  'warp-pay-rates-list.1',
+  'warp-pay-rates-get.1',
+  'warp-pay-rates-regular-create.1',
+  'warp-pay-rates-regular-delete.1',
+  'warp-pay-splits-list.1',
+  'warp-pay-splits-get.1',
+  'warp-payroll-list.1',
+  'warp-payroll-get.1',
+  'warp-payroll-list-paychecks.1',
+  'warp-payroll-get-paycheck.1',
+  'warp-time-off-list-assignments.1',
+  'warp-time-off-list-balances.1',
+  'warp-time-off-list-requests.1',
+  'warp-time-off-policies-list.1',
+  'warp-time-off-policies-get.1',
+  'warp-workers-update.1',
+  'warp-workers-get.1',
+  'warp-workers-delete.1',
+  'warp-workers-reveal-ssn.1',
+  'warp-workers-list.1',
+  'warp-workers-create-employee.1',
+  'warp-workers-create-contractor.1',
+  'warp-workers-invite.1',
+  'warp-workplaces-list.1',
+  'warp-workplaces-create.1',
+  'warp-workplaces-update.1',
+  'warp-completion.1',
+  'warp-upgrade.1',
+  'warp-uninstall.1',
+];
 
 /** How this executable got onto the machine, which decides whether upgrading is ours to do. */
 type InstallKind =
@@ -1123,6 +1199,7 @@ const replaceExecutable = async (executable: string, tag: string, binaryName: st
     // Replacing a running executable is legal on POSIX: the running process keeps the old inode
     // open, and the next invocation resolves the new one.
     renameSync(pending, executable);
+    refreshManPages(executable, join(staging, 'man'), binaryName);
   } finally {
     rmSync(staging, { recursive: true, force: true });
     // A failure between the write and the rename — ENOSPC, a signal — would otherwise leave a
@@ -1131,6 +1208,140 @@ const replaceExecutable = async (executable: string, tag: string, binaryName: st
     rmSync(pending, { force: true });
   }
 };
+
+/**
+ * Replaces the man pages `install.sh` put beside this executable with the ones from the archive just
+ * installed, so `man <bin>` and `@manpages` (which reads that directory for a compiled build) describe
+ * the new version rather than the one first installed.
+ *
+ * Only an install that already has them is touched: the executable sits in a `…/bin` directory and
+ * `…/share/man/man1/<bin>.1` exists, which is the layout `install.sh` writes, or the executable has a
+ * `man/<bin>.1` beside it, which is the layout of an unpacked release archive. A download moved by
+ * hand gets no pages it never had. The archive's names are held to `install.sh`'s rules — a regular
+ * file named `<bin>.1` or `<bin>-<name>.1`, never a symlink — and each page is written beside its
+ * destination and renamed over it, so a link planted at a page's name is replaced, not followed.
+ * Never fatal: the executable is already replaced, so a page that cannot be written is a warning.
+ */
+const refreshManPages = (executable: string, pages: string, binaryName: string): void => {
+  // The `man/` an unpacked release archive keeps beside the executable is refreshed too: `@manpages`
+  // reads it first for a compiled build, so leaving it would copy out the previous version's pages.
+  const beside = join(dirname(executable), 'man');
+  let besideInstalled = false;
+  try {
+    besideInstalled = lstatSync(join(beside, `${binaryName}.1`)).isFile();
+  } catch {
+    // Missing, or `man` is a file rather than a directory (man-db's own executable beside one in
+    // `/usr/bin`, a wrapper script): there is no unpacked `man/` to refresh, and the upgrade stands.
+  }
+  for (const manDir of [
+    installedManDirectory(executable, binaryName),
+    besideInstalled ? beside : undefined,
+  ]) {
+    if (manDir !== undefined) copyManPages(pages, manDir, binaryName);
+  }
+};
+
+/** Copies this command's pages out of an unpacked archive's `man/` into one installed man directory. */
+const copyManPages = (pages: string, manDir: string, binaryName: string): void => {
+  let names: readonly string[];
+  try {
+    if (!lstatSync(pages).isDirectory()) return;
+    names = readdirSync(pages);
+  } catch {
+    return;
+  }
+  // Page by page, so one that cannot be written (a full disk) leaves no staged file behind and does
+  // not keep the pages after it on the old version.
+  const failed: string[] = [];
+  for (const name of names) {
+    if (!manPageNamedFor(name, binaryName)) continue;
+    const source = join(pages, name);
+    const destination = join(manDir, name);
+    const staged = join(manDir, `.${name}.upgrade`);
+    try {
+      if (!lstatSync(source).isFile()) continue;
+      // `rename` replaces a file or a symlink at the destination without following it, but fails on
+      // a real directory; a page name taken by one is left as it is.
+      if (lstatSync(destination, { throwIfNoEntry: false })?.isDirectory()) continue;
+      rmSync(staged, { force: true });
+      writeFileSync(staged, readFileSync(source), { flag: 'wx', mode: 0o644 });
+      // Set explicitly, as `install.sh` does: the mode above passes through the umask, and a
+      // restrictive one under `sudo` would leave root-owned pages other users cannot read.
+      chmodSync(staged, 0o644);
+      renameSync(staged, destination);
+    } catch (error) {
+      rmSync(staged, { force: true });
+      failed.push(`${name} (${(error as Error).message})`);
+    }
+  }
+  if (failed.length > 0) {
+    process.stderr.write(`warning: could not update these man pages in ${manDir}: ${failed.join(', ')}\n`);
+  }
+};
+
+/**
+ * The `share/man/man1` `install.sh` put this executable's pages in, or undefined when there is none.
+ *
+ * `install.sh` derives it from the install directory as given, while this runs from the resolved
+ * executable: a `~/.local/bin` that is itself a symlink (a dotfiles checkout) resolves elsewhere. So
+ * every absolute `PATH` entry whose `<bin>` resolves to this executable is tried too, with the same
+ * rule `install.sh` applies: `…/bin` → `…/share/man/man1`, and `/bin` → `/usr/share/man/man1`.
+ */
+const installedManDirectory = (executable: string, binaryName: string): string | undefined => {
+  const linked = (process.env.PATH ?? '')
+    .split(':')
+    .filter((entry) => isAbsolute(entry))
+    .filter((entry) => {
+      try {
+        return realpathSync(join(entry, binaryName)) === executable;
+      } catch {
+        return false;
+      }
+    });
+  for (const bin of [dirname(executable), ...linked]) {
+    const manDir = manDirectoryBeside(bin);
+    if (manDir === undefined) continue;
+    try {
+      if (lstatSync(join(manDir, `${binaryName}.1`)).isFile()) return manDir;
+    } catch {
+      // Not installed beside this directory; try the next.
+    }
+  }
+  return undefined;
+};
+
+/** The man directory `install.sh` pairs with an install directory, mirroring its `case` on the name. */
+const manDirectoryBeside = (bin: string): string | undefined => {
+  const trimmed = bin.replace(/\/+$/u, '') || '/';
+  if (trimmed === '/bin') return '/usr/share/man/man1';
+  return basename(trimmed) === 'bin' ? join(dirname(trimmed), 'share', 'man', 'man1') : undefined;
+};
+
+/**
+ * The installed man pages beside this executable that this release ships, as full paths: those in the
+ * `share/man/man1` an install put them in, and those in an unpacked archive's `man/` beside it.
+ */
+const installedManPages = (executable: string, binaryName: string): readonly string[] => {
+  const directories = [installedManDirectory(executable, binaryName), join(dirname(executable), 'man')];
+  return directories.flatMap((directory) =>
+    directory === undefined
+      ? []
+      : MAN_PAGES.filter((page) => manPageNamedFor(page, binaryName))
+          .map((page) => join(directory, page))
+          .filter((path) => {
+            try {
+              return lstatSync(path).isFile();
+            } catch {
+              return false;
+            }
+          }),
+  );
+};
+
+/** Whether an archive entry is one of this command's man pages: `<bin>.1` or `<bin>-<name>.1`, nothing else. */
+const manPageNamedFor = (name: string, binaryName: string): boolean =>
+  (name === `${binaryName}.1` || (name.startsWith(`${binaryName}-`) && name.endsWith('.1'))) &&
+  /^[A-Za-z0-9._-]+$/u.test(name);
 
 /**
  * The directories a trusted system tool is looked up in, and the `PATH` the extraction runs with.
@@ -1707,7 +1918,7 @@ export const addUpgradeCommands = (program: Command, binaryName: string, version
       // user-owned `~/.local/bin` should not be handed a root command it does not need.
       const sudo = writableDirectory(dirname(install.path)) ? '' : 'sudo ';
       process.stderr.write(
-        `Remove ${binaryName} with:\n  ${sudo}rm '${install.path.replace(/'/gu, "'\\''")}'\n${leftoverState(binaryName)}`,
+        `Remove ${binaryName} with:\n  ${sudo}rm '${install.path.replace(/'/gu, "'\\''")}'\n${leftoverState(binaryName, install.path)}`,
       );
     });
 };
@@ -1715,16 +1926,27 @@ export const addUpgradeCommands = (program: Command, binaryName: string, version
 /**
  * The state removing the executable leaves behind, named so a user can clear it too.
  *
- * Three things outlive the binary and none is obvious: a stored credential, which `logout` is the
+ * Four things outlive the binary and none is obvious: the man pages an install put beside it (named
+ * file by file, from the pages this release ships), a stored credential, which `logout` is the
  * right way to clear because only the CLI knows where its keychain entry or file lives — named only
  * when the CLI has sign-in at all — the update-check cache, and the PATH line the install script may
  * have added to a shell startup file, named only when the release ships that script. Printed rather
  * than deleted for the same reason the executable is: `uninstall` reports, so that what it says can be
  * read before it is run.
  */
-const leftoverState = (binaryName: string): string => {
+const leftoverState = (binaryName: string, executable: string): string => {
   const cache = cachePath(binaryName);
+  const pages = installedManPages(executable, binaryName);
   const leftovers = [
+    ...(pages.length > 0
+      ? [
+          // `sudo` by the same test as the executable's line: a root-owned `/usr/local/share/man/man1`.
+          `  the man pages installed with it — remove them with: ${pages.some((page) => !writableDirectory(dirname(page))) ? 'sudo ' : ''}rm ${pages.map((page) => `'${page.replace(/'/gu, "'\\''")}'`).join(' ')}\n`,
+          // `upgrade` never removes a page a later release stopped shipping, and this lists only the
+          // current release's, so the rest are pointed at rather than named or globbed.
+          `  any other ${binaryName}-*.1 page an earlier release installed in ${[...new Set(pages.map((page) => dirname(page)))].join(' or ')} — check each before removing it, as the name may belong to another tool\n`,
+        ]
+      : []),
     ...(HAS_LOGIN ? [`  a stored credential, if you signed in — clear it with: ${binaryName} logout\n`] : []),
     ...(cache
       ? [`  the update-check cache — remove it with: rm -rf '${dirname(cache).replace(/'/gu, "'\\''")}'\n`]
