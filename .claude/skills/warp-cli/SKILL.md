@@ -31,7 +31,7 @@ Do not run `warp login` from a script or an agent: a flow that reads a credentia
 ```sh
 warp [resource] [command] [flags]
 
-warp benefits:health-plans list --limit 'limit' --status 'active'
+warp benefits:health-plans list
 ```
 
 Command and flag names are generated from the API description — do not guess them. Run `warp <resource> --help`, or look the command up in [api.md](../../../api.md), before running one.

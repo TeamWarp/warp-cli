@@ -4,13 +4,13 @@
 warp\-time\-off\-list\-requests \- List Time Off Requests
 .SH "SYNOPSIS"
 .B warp time\-off list\-requests
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 Get the time off requests that workers in your company have made.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The after\-id query parameter.
@@ -78,7 +78,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp time\-off list\-requests \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp time\-off list\-requests \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

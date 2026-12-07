@@ -4,13 +4,13 @@
 warp\-payroll\-list \- List Payrolls
 .SH "SYNOPSIS"
 .B warp payroll list
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List payroll summaries newest first with stable cursor ordering. Every amount in totals is expressed in fundingCurrency, the currency the employer uses to fund the payroll. Line\-derived categories are converted and rounded per paycheck before aggregation, while netPay remains provider\-authoritative. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The maximum number of payrolls to return, from 1 to 50. Required.
+The maximum number of payrolls to return, from 1 to 50.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 Return payrolls after this payroll ID in the stable cursor order. Cannot be used with beforeId.
@@ -81,7 +81,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp payroll list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp payroll list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

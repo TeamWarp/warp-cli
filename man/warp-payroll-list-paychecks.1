@@ -4,13 +4,13 @@
 warp\-payroll\-list\-paychecks \- List Paychecks
 .SH "SYNOPSIS"
 .B warp payroll list\-paychecks
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List per\-worker paycheck summaries newest first with stable cursor ordering. By default, the response includes every worker type visible to the API key, including US W\-2 employees, US 1099 contractors, and global contractors; use workerTypes to narrow the results. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The maximum number of paychecks to return, from 1 to 50. Required.
+The maximum number of paychecks to return, from 1 to 50.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 Return paychecks after this paycheck ID in the stable cursor order. Cannot be used with beforeId.
@@ -87,7 +87,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp payroll list\-paychecks \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp payroll list\-paychecks \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

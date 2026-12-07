@@ -4,13 +4,13 @@
 warp\-benefits\-deductions\-list \- List Benefit Deductions
 .SH "SYNOPSIS"
 .B warp benefits:deductions list
-\fB\-\-limit\fR \fI<value>\fR \fB\-\-status\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List current payroll benefit deductions. Defaults to active deductions. A deduction whose effectiveEndDate has elapsed is reported and filtered as terminated.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The version\-group tag of a payroll benefit deduction. Stable across edits.
@@ -28,7 +28,7 @@ The category query parameter. Repeat the flag to pass multiple values.
 The type query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-status\fR \fI<value>\fR
-The status query parameter. Required. Repeat the flag to pass multiple values.
+The status query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-health\-plan\-id\fR \fI<value>\fR
 The health\-plan\-id query parameter. Repeat the flag to pass multiple values.
@@ -75,7 +75,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp benefits:deductions list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit' \-\-status 'active'
+warp benefits:deductions list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

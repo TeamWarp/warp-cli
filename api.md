@@ -97,10 +97,7 @@ Health plan reads and retirement plan and payroll benefit deduction management.
 List company health plans. Defaults to active plans. A plan whose effectiveEndDate has elapsed is reported and filtered as terminated.
 
 ```sh
-warp benefits:health-plans list \
-  --api-key "$WARP_API_KEY" \
-  --limit 'limit' \
-  --status 'active'
+warp benefits:health-plans list --api-key "$WARP_API_KEY"
 ```
 
 #### Get Health Plan
@@ -120,10 +117,7 @@ Health plan reads and retirement plan and payroll benefit deduction management.
 List company retirement plans. Defaults to active plans. A plan whose effectiveEndDate has elapsed is reported and filtered as terminated.
 
 ```sh
-warp benefits:retirement-plans list \
-  --api-key "$WARP_API_KEY" \
-  --limit 'limit' \
-  --status 'active'
+warp benefits:retirement-plans list --api-key "$WARP_API_KEY"
 ```
 
 #### Create Retirement Plan
@@ -163,7 +157,7 @@ Health plan reads and retirement plan and payroll benefit deduction management.
 List current payroll benefit deductions. Defaults to active deductions. A deduction whose effectiveEndDate has elapsed is reported and filtered as terminated.
 
 ```sh
-warp benefits:deductions list --api-key "$WARP_API_KEY" --limit 'limit' --status 'active'
+warp benefits:deductions list --api-key "$WARP_API_KEY"
 ```
 
 #### Create Benefit Deduction
@@ -330,7 +324,7 @@ Endpoints for department management. Create, list, and update departments within
 List all departments for your company.
 
 ```sh
-warp departments list --api-key "$WARP_API_KEY" --limit 'limit'
+warp departments list --api-key "$WARP_API_KEY"
 ```
 
 ### Create Department
@@ -358,7 +352,7 @@ Read company I-9 verification metadata, including retained forms, without exposi
 List current and retained company I-9 verifications in all workflow states, newest first. The API key must have workers profile and compliance read scope.
 
 ```sh
-warp i9-verifications list --api-key "$WARP_API_KEY" --limit 'limit'
+warp i9-verifications list --api-key "$WARP_API_KEY"
 ```
 
 ### Get I-9 verification
@@ -378,7 +372,7 @@ Read masked worker bank account metadata. No banking instructions or account cha
 List stored worker bank accounts, newest first. Requires workers banking and profile read scopes.
 
 ```sh
-warp bank-accounts list --api-key "$WARP_API_KEY" --limit 'limit'
+warp bank-accounts list --api-key "$WARP_API_KEY"
 ```
 
 ### Get bank account
@@ -410,7 +404,7 @@ Endpoints for managing candidate offers. Create and send offers, list existing o
 List the candidate offers for your company.
 
 ```sh
-warp offers list --api-key "$WARP_API_KEY" --limit 'limit'
+warp offers list --api-key "$WARP_API_KEY"
 ```
 
 ### Create Offer
@@ -459,7 +453,7 @@ Read worker pay rates and create or delete effective-dated regular pay rates. No
 List pay rates visible to the API key. Results may be filtered by worker, effective start date, or regular/additional type. US and global worker rates require their corresponding compensation read scopes.
 
 ```sh
-warp pay-rates list --api-key "$WARP_API_KEY" --limit 'limit'
+warp pay-rates list --api-key "$WARP_API_KEY"
 ```
 
 ### Get Pay Rate
@@ -507,7 +501,7 @@ Read stored pay-split configurations without changing banking instructions or gu
 List stored pay-split configurations, newest first. Defaults to active. Requires workers banking and profile read scopes plus the applicable US or global compensation read scope.
 
 ```sh
-warp pay-splits list --api-key "$WARP_API_KEY" --limit 'limit' --status 'active'
+warp pay-splits list --api-key "$WARP_API_KEY" --status 'active'
 ```
 
 ### Get pay split
@@ -527,7 +521,7 @@ Read-only payrolls and worker-level payroll calculations. Paycheck endpoints use
 List payroll summaries newest first with stable cursor ordering. Every amount in totals is expressed in fundingCurrency, the currency the employer uses to fund the payroll. Line-derived categories are converted and rounded per paycheck before aggregation, while netPay remains provider-authoritative. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 
 ```sh
-warp payroll list --api-key "$WARP_API_KEY" --limit 'limit'
+warp payroll list --api-key "$WARP_API_KEY"
 ```
 
 ### Get Payroll
@@ -543,7 +537,7 @@ warp payroll get 'pay_1234' --api-key "$WARP_API_KEY"
 List per-worker paycheck summaries newest first with stable cursor ordering. By default, the response includes every worker type visible to the API key, including US W-2 employees, US 1099 contractors, and global contractors; use workerTypes to narrow the results. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 
 ```sh
-warp payroll list-paychecks --api-key "$WARP_API_KEY" --limit 'limit'
+warp payroll list-paychecks --api-key "$WARP_API_KEY"
 ```
 
 ### Get Paycheck
@@ -563,7 +557,7 @@ Endpoints for worker time off management. See time off requests, which workers a
 Time off assignments are mappings between workers and time off policies. Useful for finding out which policies a worker is assigned to, or which workers are assigned to a given policy.
 
 ```sh
-warp time-off list-assignments --api-key "$WARP_API_KEY" --limit 'limit'
+warp time-off list-assignments --api-key "$WARP_API_KEY"
 ```
 
 ### List Time Off Balances
@@ -571,7 +565,7 @@ warp time-off list-assignments --api-key "$WARP_API_KEY" --limit 'limit'
 Get worker remaining time-off balances.
 
 ```sh
-warp time-off list-balances --api-key "$WARP_API_KEY" --limit 'limit'
+warp time-off list-balances --api-key "$WARP_API_KEY"
 ```
 
 ### List Time Off Requests
@@ -579,7 +573,7 @@ warp time-off list-balances --api-key "$WARP_API_KEY" --limit 'limit'
 Get the time off requests that workers in your company have made.
 
 ```sh
-warp time-off list-requests --api-key "$WARP_API_KEY" --limit 'limit'
+warp time-off list-requests --api-key "$WARP_API_KEY"
 ```
 
 ### `TimeOff Policies`
@@ -591,7 +585,7 @@ Endpoints for worker time off management. See time off requests, which workers a
 Get the time off policies for your company
 
 ```sh
-warp time-off:policies list --api-key "$WARP_API_KEY" --limit 'limit'
+warp time-off:policies list --api-key "$WARP_API_KEY"
 ```
 
 #### Get Time Off Policy
@@ -646,7 +640,7 @@ warp workers reveal-ssn \
 List all workers. Workers include anyone employed by the company, whether US or international, full-time employees or contractors.
 
 ```sh
-warp workers list --api-key "$WARP_API_KEY" --limit 'limit'
+warp workers list --api-key "$WARP_API_KEY"
 ```
 
 ### Create Employee
@@ -702,7 +696,7 @@ Endpoints for workplace management. Create, list, and update workplaces within y
 List all workplaces for your company.
 
 ```sh
-warp workplaces list --api-key "$WARP_API_KEY" --limit 'limit'
+warp workplaces list --api-key "$WARP_API_KEY"
 ```
 
 ### Create Workplace

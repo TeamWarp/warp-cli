@@ -4,13 +4,13 @@
 warp\-benefits\-retirement\-plans\-list \- List Retirement Plans
 .SH "SYNOPSIS"
 .B warp benefits:retirement\-plans list
-\fB\-\-limit\fR \fI<value>\fR \fB\-\-status\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List company retirement plans. Defaults to active plans. A plan whose effectiveEndDate has elapsed is reported and filtered as terminated.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The tag of a company retirement plan.
@@ -22,7 +22,7 @@ The tag of a company retirement plan.
 The type query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-status\fR \fI<value>\fR
-The status query parameter. Required. Repeat the flag to pass multiple values.
+The status query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-base\-url\fR \fI<url>\fR
 Override the base URL for API requests.
@@ -63,10 +63,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp benefits:retirement\-plans list \e
-  \-\-api\-key "$WARP_API_KEY" \e
-  \-\-limit 'limit' \e
-  \-\-status 'active'
+warp benefits:retirement\-plans list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"
