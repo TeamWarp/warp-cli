@@ -49,7 +49,7 @@ const cases: {
     method: 'GET',
     path: '/v1/benefits/health_plans',
     label: 'required params',
-    args: ['benefits:health-plans', 'list', '--limit', 'limit', '--status', 'active'],
+    args: ['benefits:health-plans', 'list'],
   },
 
   {
@@ -87,7 +87,7 @@ const cases: {
     method: 'GET',
     path: '/v1/benefits/retirement_plans',
     label: 'required params',
-    args: ['benefits:retirement-plans', 'list', '--limit', 'limit', '--status', 'active'],
+    args: ['benefits:retirement-plans', 'list'],
   },
 
   {
@@ -166,7 +166,7 @@ const cases: {
     method: 'GET',
     path: '/v1/benefits/deductions',
     label: 'required params',
-    args: ['benefits:deductions', 'list', '--limit', 'limit', '--status', 'active'],
+    args: ['benefits:deductions', 'list'],
   },
 
   {
@@ -471,7 +471,7 @@ const cases: {
     method: 'GET',
     path: '/v1/departments',
     label: 'required params',
-    args: ['departments', 'list', '--limit', 'limit'],
+    args: ['departments', 'list'],
   },
 
   {
@@ -511,7 +511,7 @@ const cases: {
     method: 'GET',
     path: '/v1/i9_verifications',
     label: 'required params',
-    args: ['i9-verifications', 'list', '--limit', 'limit'],
+    args: ['i9-verifications', 'list'],
   },
 
   {
@@ -547,7 +547,7 @@ const cases: {
     method: 'GET',
     path: '/v1/bank_accounts',
     label: 'required params',
-    args: ['bank-accounts', 'list', '--limit', 'limit'],
+    args: ['bank-accounts', 'list'],
   },
 
   {
@@ -590,7 +590,7 @@ const cases: {
     method: 'GET',
     path: '/v1/offers',
     label: 'required params',
-    args: ['offers', 'list', '--limit', 'limit'],
+    args: ['offers', 'list'],
   },
 
   {
@@ -701,7 +701,7 @@ const cases: {
     method: 'GET',
     path: '/v1/pay_rates',
     label: 'required params',
-    args: ['pay-rates', 'list', '--limit', 'limit'],
+    args: ['pay-rates', 'list'],
   },
 
   {
@@ -793,7 +793,7 @@ const cases: {
     method: 'GET',
     path: '/v1/pay_splits',
     label: 'required params',
-    args: ['pay-splits', 'list', '--limit', 'limit', '--status', 'active'],
+    args: ['pay-splits', 'list', '--status', 'active'],
   },
 
   {
@@ -831,7 +831,7 @@ const cases: {
     method: 'GET',
     path: '/v1/payrolls',
     label: 'required params',
-    args: ['payroll', 'list', '--limit', 'limit'],
+    args: ['payroll', 'list'],
   },
 
   {
@@ -879,7 +879,7 @@ const cases: {
     method: 'GET',
     path: '/v1/paychecks',
     label: 'required params',
-    args: ['payroll', 'list-paychecks', '--limit', 'limit'],
+    args: ['payroll', 'list-paychecks'],
   },
 
   {
@@ -931,7 +931,7 @@ const cases: {
     method: 'GET',
     path: '/v1/time_off/assignments',
     label: 'required params',
-    args: ['time-off', 'list-assignments', '--limit', 'limit'],
+    args: ['time-off', 'list-assignments'],
   },
 
   {
@@ -960,7 +960,7 @@ const cases: {
     method: 'GET',
     path: '/v1/time_off/balances',
     label: 'required params',
-    args: ['time-off', 'list-balances', '--limit', 'limit'],
+    args: ['time-off', 'list-balances'],
   },
 
   {
@@ -993,7 +993,7 @@ const cases: {
     method: 'GET',
     path: '/v1/time_off/requests',
     label: 'required params',
-    args: ['time-off', 'list-requests', '--limit', 'limit'],
+    args: ['time-off', 'list-requests'],
   },
 
   {
@@ -1032,7 +1032,7 @@ const cases: {
     method: 'GET',
     path: '/v1/time_off/policies',
     label: 'required params',
-    args: ['time-off:policies', 'list', '--limit', 'limit'],
+    args: ['time-off:policies', 'list'],
   },
 
   {
@@ -1146,7 +1146,7 @@ const cases: {
     method: 'GET',
     path: '/v1/workers',
     label: 'required params',
-    args: ['workers', 'list', '--limit', 'limit'],
+    args: ['workers', 'list'],
   },
 
   {
@@ -1323,7 +1323,7 @@ const cases: {
     method: 'GET',
     path: '/v1/workplaces',
     label: 'required params',
-    args: ['workplaces', 'list', '--limit', 'limit'],
+    args: ['workplaces', 'list'],
   },
 
   {

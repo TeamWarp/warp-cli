@@ -4,13 +4,13 @@
 warp\-time\-off\-list\-assignments \- List Time Off Assignments
 .SH "SYNOPSIS"
 .B warp time\-off list\-assignments
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 Time off assignments are mappings between workers and time off policies. Useful for finding out which policies a worker is assigned to, or which workers are assigned to a given policy.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The external\-facing id of the worker assignment.
@@ -63,7 +63,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp time\-off list\-assignments \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp time\-off list\-assignments \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

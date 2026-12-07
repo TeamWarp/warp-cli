@@ -4,13 +4,13 @@
 warp\-workers\-list \- List Workers
 .SH "SYNOPSIS"
 .B warp workers list
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List all workers. Workers include anyone employed by the company, whether US or international, full\-time employees or contractors.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The id of the worker.
@@ -66,7 +66,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp workers list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp workers list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

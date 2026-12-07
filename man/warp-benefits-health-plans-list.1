@@ -4,13 +4,13 @@
 warp\-benefits\-health\-plans\-list \- List Health Plans
 .SH "SYNOPSIS"
 .B warp benefits:health\-plans list
-\fB\-\-limit\fR \fI<value>\fR \fB\-\-status\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List company health plans. Defaults to active plans. A plan whose effectiveEndDate has elapsed is reported and filtered as terminated.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The tag of a company health plan.
@@ -22,7 +22,7 @@ The tag of a company health plan.
 The type query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-status\fR \fI<value>\fR
-The status query parameter. Required. Repeat the flag to pass multiple values.
+The status query parameter. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-carrier\-id\fR \fI<value>\fR
 The carrier\-id query parameter. Repeat the flag to pass multiple values.
@@ -66,10 +66,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp benefits:health\-plans list \e
-  \-\-api\-key "$WARP_API_KEY" \e
-  \-\-limit 'limit' \e
-  \-\-status 'active'
+warp benefits:health\-plans list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

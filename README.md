@@ -40,10 +40,7 @@ brew install TeamWarp/tap/warp
 ```sh
 warp [resource] [command] [flags]
 
-warp benefits:health-plans list \
-  --api-key "$WARP_API_KEY" \
-  --limit 'limit' \
-  --status 'active'
+warp benefits:health-plans list --api-key "$WARP_API_KEY"
 ```
 
 Every command accepts the global flags below, so the examples that follow show only what is specific to them.

@@ -4,13 +4,13 @@
 warp\-bank\-accounts\-list \- List bank accounts
 .SH "SYNOPSIS"
 .B warp bank\-accounts list
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List stored worker bank accounts, newest first. Requires workers banking and profile read scopes.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The tag of the bank account.
@@ -63,7 +63,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp bank\-accounts list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp bank\-accounts list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

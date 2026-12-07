@@ -4,13 +4,13 @@
 warp\-workplaces\-list \- List Workplaces
 .SH "SYNOPSIS"
 .B warp workplaces list
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List all workplaces for your company.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 Public workplace identifier.
@@ -57,7 +57,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp workplaces list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp workplaces list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

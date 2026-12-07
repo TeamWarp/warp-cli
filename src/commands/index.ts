@@ -46,9 +46,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -58,7 +57,6 @@ const commands = [
         required: false,
         description: 'The tag of a company health plan.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -68,7 +66,6 @@ const commands = [
         required: false,
         description: 'The tag of a company health plan.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -79,18 +76,16 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
         optionKey: 'status',
         paramKey: 'statuses',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'carrier-id',
@@ -101,7 +96,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -148,9 +142,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -160,7 +153,6 @@ const commands = [
         required: false,
         description: 'The tag of a company retirement plan.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -170,7 +162,6 @@ const commands = [
         required: false,
         description: 'The tag of a company retirement plan.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -181,18 +172,16 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
         optionKey: 'status',
         paramKey: 'statuses',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -331,9 +320,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -343,7 +331,6 @@ const commands = [
         required: false,
         description: 'The version-group tag of a payroll benefit deduction. Stable across edits.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -353,7 +340,6 @@ const commands = [
         required: false,
         description: 'The version-group tag of a payroll benefit deduction. Stable across edits.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -364,7 +350,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'category',
@@ -375,7 +360,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -386,18 +370,16 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
         optionKey: 'status',
         paramKey: 'statuses',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'health-plan-id',
@@ -408,7 +390,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'retirement-plan-id',
@@ -419,7 +400,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1073,7 +1053,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'field-id',
@@ -1084,7 +1063,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1182,9 +1160,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -1194,7 +1171,6 @@ const commands = [
         required: false,
         description: 'The unique public id of the department',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -1204,7 +1180,6 @@ const commands = [
         required: false,
         description: 'The unique public id of the department',
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1285,9 +1260,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -1297,7 +1271,6 @@ const commands = [
         required: false,
         description: 'The tag of the i9 verification.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -1307,7 +1280,6 @@ const commands = [
         required: false,
         description: 'The tag of the i9 verification.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -1320,7 +1292,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -1332,7 +1303,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1380,9 +1350,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -1392,7 +1361,6 @@ const commands = [
         required: false,
         description: 'The tag of the bank account.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -1402,7 +1370,6 @@ const commands = [
         required: false,
         description: 'The tag of the bank account.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -1415,7 +1382,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -1427,7 +1393,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1486,9 +1451,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -1498,7 +1462,6 @@ const commands = [
         required: false,
         description: 'The tag of the offer.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -1508,7 +1471,6 @@ const commands = [
         required: false,
         description: 'The tag of the offer.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -1519,7 +1481,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-type',
@@ -1530,7 +1491,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'candidate-email',
@@ -1540,7 +1500,6 @@ const commands = [
         required: false,
         description: 'An email with a reasonably valid regex (based on RFC 5321 atext characters)',
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -1995,9 +1954,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2007,7 +1965,6 @@ const commands = [
         required: false,
         description: 'The tag of the pay rate.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2017,7 +1974,6 @@ const commands = [
         required: false,
         description: 'The tag of the pay rate.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2027,7 +1983,6 @@ const commands = [
         required: false,
         description: 'Only return pay rates assigned to this worker.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'effective-on-or-after',
@@ -2037,7 +1992,6 @@ const commands = [
         required: false,
         description: 'Only return pay rates whose effective start date is on or after this date.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'effective-before',
@@ -2047,7 +2001,6 @@ const commands = [
         required: false,
         description: 'Only return pay rates whose effective start date is before this date.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -2056,8 +2009,7 @@ const commands = [
         location: 'query',
         required: false,
         description: 'Only return regular or additional pay rates of this type.',
-        valueKind: 'string',
-        nullable: true,
+        valueKind: 'unknown',
       },
     ],
   },
@@ -2230,9 +2182,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2242,7 +2193,6 @@ const commands = [
         required: false,
         description: 'The tag of the bank account pay split.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2252,7 +2202,6 @@ const commands = [
         required: false,
         description: 'The tag of the bank account pay split.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2265,7 +2214,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -2277,20 +2225,18 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
         optionKey: 'status',
         paramKey: 'statuses',
         location: 'query',
-        required: true,
+        required: false,
         description:
           'Statuses as repeated parameters. Defaults to active; explicitly request inactive or both to include retained configurations.',
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2338,10 +2284,9 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         description: 'The maximum number of payrolls to return, from 1 to 50.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2352,7 +2297,6 @@ const commands = [
         description:
           'Return payrolls after this payroll ID in the stable cursor order. Cannot be used with beforeId.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2363,7 +2307,6 @@ const commands = [
         description:
           'Return payrolls before this payroll ID in the stable cursor order. Cannot be used with afterId.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -2375,7 +2318,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'subtype',
@@ -2387,7 +2329,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -2399,7 +2340,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'pay-frequency',
@@ -2411,7 +2351,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'payday-on-or-after',
@@ -2421,7 +2360,6 @@ const commands = [
         required: false,
         description: 'Inclusive start of the half-open payday range.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'payday-before',
@@ -2431,7 +2369,6 @@ const commands = [
         required: false,
         description: 'Exclusive end of the half-open payday range.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'pay-period-end-on-or-after',
@@ -2441,7 +2378,6 @@ const commands = [
         required: false,
         description: 'Inclusive start of the half-open pay-period-end range.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'pay-period-end-before',
@@ -2451,7 +2387,6 @@ const commands = [
         required: false,
         description: 'Exclusive end of the half-open pay-period-end range.',
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2499,10 +2434,9 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         description: 'The maximum number of paychecks to return, from 1 to 50.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2513,7 +2447,6 @@ const commands = [
         description:
           'Return paychecks after this paycheck ID in the stable cursor order. Cannot be used with beforeId.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2524,7 +2457,6 @@ const commands = [
         description:
           'Return paychecks before this paycheck ID in the stable cursor order. Cannot be used with afterId.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'payroll-id',
@@ -2536,7 +2468,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2548,7 +2479,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-type',
@@ -2561,7 +2491,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'payroll-type',
@@ -2573,7 +2502,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -2585,7 +2513,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'payment-method',
@@ -2597,7 +2524,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'compensation-currency',
@@ -2609,7 +2535,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'pay-frequency',
@@ -2621,7 +2546,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'payday-on-or-after',
@@ -2631,7 +2555,6 @@ const commands = [
         required: false,
         description: 'Inclusive start of the half-open payday range.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'payday-before',
@@ -2641,7 +2564,6 @@ const commands = [
         required: false,
         description: 'Exclusive end of the half-open payday range.',
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2689,9 +2611,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2701,7 +2622,6 @@ const commands = [
         required: false,
         description: 'The external-facing id of the worker assignment.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2711,7 +2631,6 @@ const commands = [
         required: false,
         description: 'The external-facing id of the worker assignment.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'policy-id',
@@ -2722,7 +2641,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2733,7 +2651,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2755,9 +2672,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2767,7 +2683,6 @@ const commands = [
         required: false,
         description: 'The external-facing id of the worker assignment.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2777,7 +2692,6 @@ const commands = [
         required: false,
         description: 'The external-facing id of the worker assignment.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'policy-id',
@@ -2788,7 +2702,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2799,7 +2712,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'start-date',
@@ -2808,7 +2720,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'end-date',
@@ -2817,7 +2728,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2839,9 +2749,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2850,7 +2759,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2859,7 +2767,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -2870,7 +2777,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'policy-id',
@@ -2881,7 +2787,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'worker-id',
@@ -2892,7 +2797,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'starts-on-or-after',
@@ -2901,7 +2805,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'starts-before',
@@ -2910,7 +2813,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'ends-on-or-after',
@@ -2919,7 +2821,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'ends-before',
@@ -2928,7 +2829,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -2950,9 +2850,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -2961,7 +2860,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -2970,7 +2868,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -3292,9 +3189,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -3304,7 +3200,6 @@ const commands = [
         required: false,
         description: 'The id of the worker.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -3314,7 +3209,6 @@ const commands = [
         required: false,
         description: 'The id of the worker.',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'status',
@@ -3325,7 +3219,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'type',
@@ -3336,7 +3229,6 @@ const commands = [
         valueKind: 'array',
         repeatable: true,
         itemKind: 'string',
-        nullable: true,
       },
       {
         name: 'work-email',
@@ -3345,7 +3237,6 @@ const commands = [
         location: 'query',
         required: false,
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },
@@ -3753,9 +3644,8 @@ const commands = [
         optionKey: 'limit',
         paramKey: 'limit',
         location: 'query',
-        required: true,
+        required: false,
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'after-id',
@@ -3765,7 +3655,6 @@ const commands = [
         required: false,
         description: 'Public workplace identifier',
         valueKind: 'string',
-        nullable: true,
       },
       {
         name: 'before-id',
@@ -3775,7 +3664,6 @@ const commands = [
         required: false,
         description: 'Public workplace identifier',
         valueKind: 'string',
-        nullable: true,
       },
     ],
   },

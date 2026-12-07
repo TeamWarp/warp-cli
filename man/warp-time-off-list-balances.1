@@ -4,13 +4,13 @@
 warp\-time\-off\-list\-balances \- List Time Off Balances
 .SH "SYNOPSIS"
 .B warp time\-off list\-balances
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 Get worker remaining time\-off balances.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The limit query parameter. Required.
+The limit query parameter.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 The external\-facing id of the worker assignment.
@@ -69,7 +69,7 @@ API credential. Can also be set with the WARP_API_KEY environment variable.
 .PP
 .RS 4
 .nf
-warp time\-off list\-balances \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp time\-off list\-balances \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"
