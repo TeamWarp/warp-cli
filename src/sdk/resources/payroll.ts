@@ -9,18 +9,19 @@ export class Payroll extends APIResource {
   /**
    * List payroll summaries newest first with stable cursor ordering. Every amount in totals is expressed in fundingCurrency, the currency the employer uses to fund the payroll. Line-derived categories are converted and rounded per paycheck before aggregation, while netPay remains provider-authoritative. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
    *
-   * @param {PayrollListParams} query - The parameters to send with the request.
+   * @param {PayrollListParams} [query] - The parameters to send with the request.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicPayrollList>} A cursor-paginated page of payroll summaries.
+   * @returns {APIPromise<PublicPayrollList>}
    *
    * @example
    * ```ts
-   * const publicPayrollList = await client.payroll.list({
-   *   limit: 'limit',
-   * });
+   * const publicPayrollList = await client.payroll.list();
    * ```
    */
-  list(query: PayrollListParams, options?: RequestOptions): APIPromise<PublicPayrollList> {
+  list(
+    query: PayrollListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<PublicPayrollList> {
     return this._client.get('/v1/payrolls', { query, ...options });
   }
 
@@ -29,7 +30,7 @@ export class Payroll extends APIResource {
    *
    * @param {string} id - The payroll ID.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicPayrollDetail>} A payroll run with funding and lifecycle details. Every amount in totals is expressed in fundingCurrency; line-derived categories are converted and rounded per paycheck before aggregation, while netPay remains provider-authoritative.
+   * @returns {APIPromise<PublicPayrollDetail>}
    *
    * @example
    * ```ts
@@ -43,18 +44,19 @@ export class Payroll extends APIResource {
   /**
    * List per-worker paycheck summaries newest first with stable cursor ordering. By default, the response includes every worker type visible to the API key, including US W-2 employees, US 1099 contractors, and global contractors; use workerTypes to narrow the results. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
    *
-   * @param {PayrollListPaychecksParams} query - The parameters to send with the request.
+   * @param {PayrollListPaychecksParams} [query] - The parameters to send with the request.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicPaycheckList>} A cursor-paginated page of paycheck summaries.
+   * @returns {APIPromise<PublicPaycheckList>}
    *
    * @example
    * ```ts
-   * const publicPaycheckList = await client.payroll.listPaychecks({
-   *   limit: 'limit',
-   * });
+   * const publicPaycheckList = await client.payroll.listPaychecks();
    * ```
    */
-  listPaychecks(query: PayrollListPaychecksParams, options?: RequestOptions): APIPromise<PublicPaycheckList> {
+  listPaychecks(
+    query: PayrollListPaychecksParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<PublicPaycheckList> {
     return this._client.get('/v1/paychecks', { query, ...options });
   }
 
@@ -63,7 +65,7 @@ export class Payroll extends APIResource {
    *
    * @param {string} id - The paycheck ID.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicPaycheckDetail>} A paycheck with currency-specific calculation lines, totals grouped by currency, and authoritative parent-payroll funding-currency totals. Source currencies for expenses, benefits, or other inputs are outside this payroll-calculation resource.
+   * @returns {APIPromise<PublicPaycheckDetail>}
    *
    * @example
    * ```ts
@@ -80,6 +82,10 @@ export class Payroll extends APIResource {
  */
 export interface PublicPayrollList {
   hasMore: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
   count: number;
   data: unknown;
 }
@@ -93,26 +99,54 @@ export interface PublicPayrollDetail {
    * @pattern ^pay_
    */
   id: string;
-  type: PublicPayrollType & string;
-  subtype: PublicPayrollSubtype & string;
-  status: PublicPayrollStatus & string;
-  fundingCurrency: PublicPayrollCurrency & string;
+  /**
+   * Whether this payroll is calculated through US or global payroll.
+   */
+  type: PublicPayrollType;
+  /**
+   * The business purpose of this payroll.
+   */
+  subtype: PublicPayrollSubtype;
+  /**
+   * The current processing status of this payroll.
+   */
+  status: PublicPayrollStatus;
+  /**
+   * The currency the employer uses to fund the payroll. Every amount in totals uses this currency.
+   */
+  fundingCurrency: PublicPayrollCurrency;
   /**
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
   payday: string;
-  payPeriod: PublicPayPeriod & string;
+  /**
+   * The inclusive work period covered by this payroll.
+   */
+  payPeriod: PublicPayPeriod;
+  /**
+   * The cadence at which workers are paid.
+   */
   payFrequency: PublicPayFrequency | null;
   description: string | null;
   approvalDeadline: string | null;
   /**
    * @minimum 0
+   * @maximum 9007199254740991
    */
   paycheckCount: number;
-  totals: PublicPayrollDetailTotals & string;
-  fundingMethod: PublicPayrollFundingMethod & string;
+  /**
+   * Employer-facing payroll totals and the provider-reported cash requirement.
+   */
+  totals: PublicPayrollDetailTotals;
+  /**
+   * How the employer funds this payroll.
+   */
+  fundingMethod: PublicPayrollFundingMethod;
   reopenDeadline: string | null;
-  timeline: PublicPayrollTimeline & unknown;
+  /**
+   * Approval timing for this payroll.
+   */
+  timeline: PublicPayrollTimeline;
 }
 
 /**
@@ -120,8 +154,12 @@ export interface PublicPayrollDetail {
  */
 export interface PublicPaycheckList {
   hasMore: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
   count: number;
-  data: string;
+  data: unknown;
 }
 
 /**
@@ -133,26 +171,196 @@ export interface PublicPaycheckDetail {
    * @pattern ^pyc_
    */
   id: string;
-  payroll: PublicPaycheckPayroll & string;
-  worker: PublicPaycheckWorker & string;
-  status: PublicPaycheckStatus & string;
+  /**
+   * The payroll containing this paycheck.
+   */
+  payroll: PublicPaycheckPayroll;
+  /**
+   * The worker and classification associated with this paycheck.
+   */
+  worker: PublicPaycheckWorker;
+  /**
+   * The paycheck's current processing status.
+   */
+  status: PublicPaycheckStatus;
   /**
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
   payday: string;
-  paymentMethod: PublicPaycheckPaymentMethod & string;
-  totals: PublicPaycheckDetailTotals & string;
+  /**
+   * How this paycheck is intended to be delivered.
+   */
+  paymentMethod: PublicPaycheckPaymentMethod;
+  /**
+   * Category totals grouped by calculation currency and converted to payroll funding currency.
+   */
+  totals: PublicPaycheckDetailTotals;
+  /**
+   * Employee YTD amounts for the selected US W-2 paystub. Groups with a nonzero current or YTD amount are included, including historical-only groups with no amount on this paycheck.
+   */
+  yearToDate: PublicPaycheckDetail.YearToDate | null;
   description: string | null;
-  exchangeRates: string;
+  exchangeRates: unknown;
   /**
    * @minimum 0
    */
   reportedHours: number | null;
-  earnings: string;
-  reimbursements: string;
-  deductions: string;
-  benefits: string;
-  taxes: string;
+  earnings: unknown;
+  reimbursements: unknown;
+  deductions: unknown;
+  benefits: unknown;
+  taxes: unknown;
+}
+
+export namespace PublicPaycheckDetail {
+  export interface YearToDate {
+    /**
+     * @pattern ^\d{4}-\d{2}-\d{2}$
+     */
+    asOfDate: string;
+    /**
+     * Provider-reported employee YTD category totals, in signed USD cents.
+     */
+    totals: YearToDate.Totals;
+    earnings: unknown;
+    taxes: unknown;
+    benefits: unknown;
+    reimbursements: unknown;
+    deductions: unknown;
+  }
+
+  export namespace YearToDate {
+    export interface Totals {
+      /**
+       * Gross earnings year-to-date for the selected paystub.
+       */
+      grossPay: Totals.GrossPay;
+      /**
+       * Net pay year-to-date for the selected paystub.
+       */
+      netPay: Totals.NetPay;
+      /**
+       * Employee taxes withheld year-to-date for the selected paystub.
+       */
+      workerTaxes: Totals.WorkerTaxes;
+      /**
+       * Employee benefit contributions year-to-date for the selected paystub.
+       */
+      workerBenefitContributions: Totals.WorkerBenefitContributions;
+      /**
+       * Reimbursements year-to-date for the selected paystub.
+       */
+      reimbursements: Totals.Reimbursements;
+      /**
+       * Post-tax deductions year-to-date for the selected paystub.
+       */
+      postTaxDeductions: Totals.PostTaxDeductions;
+    }
+
+    export namespace Totals {
+      export interface GrossPay {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+
+      export interface NetPay {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+
+      export interface WorkerTaxes {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+
+      export interface WorkerBenefitContributions {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+
+      export interface Reimbursements {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+
+      export interface PostTaxDeductions {
+        /**
+         * minor units — cents, e.g. 2345 for $23.45
+         * @minimum -9007199254740991
+         * @maximum 9007199254740991
+         */
+        amount: number;
+        /**
+         * The ISO 4217 currency of this amount.
+         */
+        currency: PublicPayrollCurrency;
+        /**
+         * The server-formatted display string for the amount in its currency.
+         */
+        display: string;
+      }
+    }
+  }
 }
 
 /**
@@ -164,23 +372,45 @@ export interface PublicPayrollSummary {
    * @pattern ^pay_
    */
   id: string;
-  type: PublicPayrollType & string;
-  subtype: PublicPayrollSubtype & string;
-  status: PublicPayrollStatus & string;
-  fundingCurrency: PublicPayrollCurrency & string;
+  /**
+   * Whether this payroll is calculated through US or global payroll.
+   */
+  type: PublicPayrollType;
+  /**
+   * The business purpose of this payroll.
+   */
+  subtype: PublicPayrollSubtype;
+  /**
+   * The current processing status of this payroll.
+   */
+  status: PublicPayrollStatus;
+  /**
+   * The currency the employer uses to fund the payroll. Every amount in totals uses this currency.
+   */
+  fundingCurrency: PublicPayrollCurrency;
   /**
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
   payday: string;
-  payPeriod: PublicPayPeriod & string;
+  /**
+   * The inclusive work period covered by this payroll.
+   */
+  payPeriod: PublicPayPeriod;
+  /**
+   * The cadence at which workers are paid.
+   */
   payFrequency: PublicPayFrequency | null;
   description: string | null;
   approvalDeadline: string | null;
   /**
    * @minimum 0
+   * @maximum 9007199254740991
    */
   paycheckCount: number;
-  totals: PublicFundingPayrollTotals & string;
+  /**
+   * Employer-facing payroll totals expressed in fundingCurrency.
+   */
+  totals: PublicFundingPayrollTotals;
 }
 
 /**
@@ -199,13 +429,17 @@ export type PublicPayrollSubtype =
   | 'contractor'
   | 'dismissal'
   | 'reimbursement'
-  | 'manual';
+  | 'manual'
+  | 'balancing'
+  | 'amendment';
 
 /**
  * The current public lifecycle status of a payroll.
  */
 export type PublicPayrollStatus =
+  | 'preparing'
   | 'draft'
+  | 'approving'
   | 'pending'
   | 'processing'
   | 'partially_paid'
@@ -303,51 +537,121 @@ export type PublicPayFrequency = 'weekly' | 'biweekly' | 'monthly' | 'semimonthl
  * Payroll category totals and provider-authoritative funding requirement.
  */
 export interface PublicPayrollDetailTotals {
-  cashRequirement: PublicCurrencyMoneyAmount11 | null;
+  /**
+   * The provider-reported amount the employer must fund for the payroll, when available.
+   */
+  cashRequirement: PublicPayrollDetailTotals.CashRequirement | null;
   /**
    * Gross earnings before worker taxes, deductions, and benefit contributions. Reimbursements are reported separately.
    */
   grossPay: PublicCurrencyMoneyAmount;
   /**
-   * The provider-calculated amount to send for workers: gross pay plus reimbursements, less worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from recomputed totals because of provider and FX rounding.
+   * The provider-calculated amount to send for workers: gross pay plus reimbursements, less worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from recomputed totals because of provider and FX rounding. Null when any paycheck net pay is not yet known.
    */
-  netPay: PublicCurrencyMoneyAmount1;
+  netPay: PublicPayrollDetailTotals.NetPay | null;
   /**
    * Amounts reimbursed to workers in addition to gross pay. Reimbursements increase net pay and employer cost.
    */
-  reimbursements: PublicCurrencyMoneyAmount2;
+  reimbursements: PublicCurrencyMoneyAmount1;
   /**
    * Payroll taxes withheld from worker pay, reducing net pay.
    */
-  workerTaxes: PublicCurrencyMoneyAmount3;
+  workerTaxes: PublicPayrollDetailTotals.WorkerTaxes;
   /**
    * Payroll taxes paid by the employer in addition to gross pay.
    */
-  employerTaxes: PublicCurrencyMoneyAmount4;
+  employerTaxes: PublicPayrollDetailTotals.EmployerTaxes;
   /**
    * Non-benefit amounts deducted from worker pay before taxes, reducing taxable pay and net pay.
    */
-  preTaxDeductions: PublicCurrencyMoneyAmount5;
+  preTaxDeductions: PublicCurrencyMoneyAmount2;
   /**
    * Non-benefit amounts deducted from worker pay after taxes, reducing net pay.
    */
-  postTaxDeductions: PublicCurrencyMoneyAmount6;
+  postTaxDeductions: PublicCurrencyMoneyAmount3;
   /**
    * Amounts workers pay toward benefits, deducted from their pay.
    */
-  workerBenefitContributions: PublicCurrencyMoneyAmount7;
+  workerBenefitContributions: PublicCurrencyMoneyAmount4;
   /**
    * Amounts the employer pays toward worker benefits in addition to gross pay.
    */
-  employerBenefitContributions: PublicCurrencyMoneyAmount8;
+  employerBenefitContributions: PublicCurrencyMoneyAmount5;
   /**
    * Banking and transaction fees paid by the employer to fund and pay the payroll.
    */
-  transactionFees: PublicCurrencyMoneyAmount9;
+  transactionFees: PublicCurrencyMoneyAmount6;
   /**
    * The employer's total payroll cost: gross pay, reimbursements, employer taxes, employer benefit contributions, and transaction fees.
    */
-  totalCost: PublicCurrencyMoneyAmount10;
+  totalCost: PublicPayrollDetailTotals.TotalCost;
+}
+
+export namespace PublicPayrollDetailTotals {
+  export interface CashRequirement {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface NetPay {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface WorkerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface EmployerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface TotalCost {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
 }
 
 /**
@@ -371,15 +675,30 @@ export interface PublicPaycheckSummary {
    * @pattern ^pyc_
    */
   id: string;
-  payroll: PublicPaycheckPayroll & string;
-  worker: PublicPaycheckWorker & string;
-  status: PublicPaycheckStatus & string;
+  /**
+   * The payroll containing this paycheck.
+   */
+  payroll: PublicPaycheckPayroll;
+  /**
+   * The worker and classification associated with this paycheck.
+   */
+  worker: PublicPaycheckWorker;
+  /**
+   * The paycheck's current processing status.
+   */
+  status: PublicPaycheckStatus;
   /**
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
   payday: string;
-  paymentMethod: PublicPaycheckPaymentMethod & string;
-  totals: PublicPaycheckSummaryTotals & string;
+  /**
+   * How this paycheck is intended to be delivered.
+   */
+  paymentMethod: PublicPaycheckPaymentMethod;
+  /**
+   * Net pay grouped by calculation currency and converted to payroll funding currency.
+   */
+  totals: PublicPaycheckSummaryTotals;
 }
 
 /**
@@ -391,11 +710,29 @@ export interface PublicPaycheckPayroll {
    * @pattern ^pay_
    */
   id: string;
-  type: PublicPayrollType & string;
-  subtype: PublicPayrollSubtype & string;
-  status: PublicPayrollStatus & string;
-  fundingCurrency: PublicPayrollCurrency & string;
-  payPeriod: PublicPayPeriod & string;
+  /**
+   * Whether this paycheck is calculated through US or global payroll.
+   */
+  type: PublicPayrollType;
+  /**
+   * The business purpose of the payroll containing this paycheck.
+   */
+  subtype: PublicPayrollSubtype;
+  /**
+   * The current status of the parent payroll.
+   */
+  status: PublicPayrollStatus;
+  /**
+   * The currency the employer uses to fund the parent payroll.
+   */
+  fundingCurrency: PublicPayrollCurrency;
+  /**
+   * The work period covered by the parent payroll.
+   */
+  payPeriod: PublicPayPeriod;
+  /**
+   * The cadence at which workers are paid.
+   */
   payFrequency: PublicPayFrequency | null;
 }
 
@@ -417,7 +754,7 @@ export interface PublicPaycheckWorker {
    */
   lastName: string;
   displayName: string;
-  workerType: 'us_w2' | 'us_1099' | 'global_contractor';
+  workerType: 'us_w2' | 'us_1099' | 'global_contractor' | 'eor_employee';
 }
 
 /**
@@ -443,17 +780,30 @@ export type PublicPaycheckPaymentMethod = 'direct_deposit' | 'manual';
  * Detailed paycheck totals in calculation and payroll funding currencies.
  */
 export interface PublicPaycheckDetailTotals {
-  byCurrency: string;
-  inFundingCurrency: PublicPaycheckCurrencyTotals & string;
+  byCurrency: unknown;
+  /**
+   * Authoritative category totals in the parent payroll funding currency. Each category is subtotaled by calculation currency, converted once, rounded to funding-currency minor units, and then summed.
+   */
+  inFundingCurrency: PublicPaycheckCurrencyTotals;
 }
 
 /**
  * A directed exchange rate where a fromCurrency major-unit amount multiplied by rate equals its toCurrency equivalent.
  */
 export interface PublicExchangeRate {
-  fromCurrency: PublicPayrollCurrency & string;
-  toCurrency: PublicPayrollCurrency & string;
-  rate: PublicExchangeRateValue & string;
+  /**
+   * The currency being converted.
+   */
+  fromCurrency: PublicPayrollCurrency;
+  /**
+   * The parent payroll's funding currency.
+   */
+  toCurrency: PublicPayrollCurrency;
+  /**
+   * The multiplier used to convert a major-unit amount from fromCurrency into its toCurrency equivalent.
+   * @pattern ^(?=.*[1-9])(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$
+   */
+  rate: PublicExchangeRateValue;
 }
 
 /**
@@ -474,21 +824,94 @@ export interface PublicPaycheckEarning {
     | 'non_hourly_regular'
     | 'fixed'
     | 'group_term_life'
-    | 'other_imputed';
+    | 'other_imputed'
+    | '2_percent_shareholder_benefits'
+    | 'paycheck_tips';
   /**
+   * Public workplace identifier
    * @pattern ^wkp_
    */
   workplaceId: string | null;
   /**
-   * The gross earnings attributed to this line in the amount's currency.
+   * The gross earnings attributed to this line in the amount's currency. A negative line is a clawback.
    */
-  amount: PublicPayrollMoneyAmount;
+  amount: PublicPaycheckEarning.Amount;
   /**
    * @minimum 0
    */
   hours: number | null;
+  /**
+   * A non-negative major-unit hourly rate. The earning amount remains authoritative.
+   */
   hourlyRate: PublicHourlyRate | null;
+  /**
+   * The effective compensation rate captured when the earning was saved, before proration.
+   */
+  sourceRate: PublicPaycheckEarning.SourceRate | null;
   description: string | null;
+  /**
+   * A reference to a custom earning code.
+   */
+  earningCode: PublicPaycheckEarning.EarningCode | null;
+}
+
+export namespace PublicPaycheckEarning {
+  export interface Amount {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The ISO 4217 currency of this amount.
+     */
+    currency: PublicPayrollCurrency;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface SourceRate {
+    /**
+     * The compensation rate amount before pay-period proration.
+     */
+    amount: PublicPayrollMoneyAmount;
+    basis: 'yearly' | 'monthly' | 'weekly' | 'hourly';
+  }
+
+  export interface EarningCode {
+    /**
+     * The custom earning code id.
+     * @pattern ^erc_
+     */
+    id: string;
+    /**
+     * The display name of the custom earning code.
+     */
+    name: string;
+    /**
+     * The underlying earning type that determines payroll and tax treatment.
+     */
+    type:
+      | 'hourly'
+      | 'salaried'
+      | 'overtime'
+      | 'double_overtime'
+      | 'paid_holiday'
+      | 'pto'
+      | 'sick'
+      | 'commission'
+      | 'bonus'
+      | 'severance'
+      | 'non_hourly_regular'
+      | 'fixed'
+      | 'group_term_life'
+      | 'other_imputed'
+      | '2_percent_shareholder_benefits'
+      | 'paycheck_tips';
+  }
 }
 
 /**
@@ -506,7 +929,10 @@ export interface PublicPaycheckReimbursement {
  * One non-benefit deduction calculation line. Lines have no durable public identity.
  */
 export interface PublicPaycheckDeduction {
-  taxTreatment: PublicPaycheckDeductionTaxTreatment & string;
+  /**
+   * Whether this deduction is applied before or after taxes.
+   */
+  taxTreatment: PublicPaycheckDeductionTaxTreatment;
   /**
    * The amount deducted from the worker's pay on this line in the amount's currency.
    */
@@ -520,6 +946,7 @@ export interface PublicPaycheckDeduction {
 export interface PublicPaycheckBenefit {
   name: string;
   /**
+   * The version-group tag of a payroll benefit deduction. Stable across edits.
    * @pattern ^pbdg_
    */
   benefitDeductionId: string | null;
@@ -563,6 +990,9 @@ export interface PublicPaycheckBenefit {
     | 'voluntary'
     | 'post_tax'
     | 'other'
+    | 'voluntary_life'
+    | 'miscellaneous'
+    | 'retirement_loan_repayment'
     | null;
   /**
    * The amount the worker pays toward this benefit on the paycheck in the amount's currency.
@@ -578,12 +1008,34 @@ export interface PublicPaycheckBenefit {
  * One tax calculation line. Lines have no durable public identity.
  */
 export interface PublicPaycheckTax {
-  payer: PublicTaxPayer & string;
   /**
-   * The tax amount attributed to the party identified by payer, expressed in the amount's currency.
+   * The party responsible for this tax amount.
    */
-  amount: PublicPayrollMoneyAmount5;
+  payer: PublicTaxPayer;
+  /**
+   * The tax amount attributed to the party identified by payer, expressed in the amount's currency. A negative amount is a tax refund on a correction.
+   */
+  amount: PublicPaycheckTax.Amount;
   description: string | null;
+}
+
+export namespace PublicPaycheckTax {
+  export interface Amount {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The ISO 4217 currency of this amount.
+     */
+    currency: PublicPayrollCurrency;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
 }
 
 /**
@@ -595,54 +1047,109 @@ export interface PublicFundingPayrollTotals {
    */
   grossPay: PublicCurrencyMoneyAmount;
   /**
-   * The provider-calculated amount to send for workers: gross pay plus reimbursements, less worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from recomputed totals because of provider and FX rounding.
+   * The provider-calculated amount to send for workers: gross pay plus reimbursements, less worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from recomputed totals because of provider and FX rounding. Null when any paycheck net pay is not yet known.
    */
-  netPay: PublicCurrencyMoneyAmount1;
+  netPay: PublicFundingPayrollTotals.NetPay | null;
   /**
    * Amounts reimbursed to workers in addition to gross pay. Reimbursements increase net pay and employer cost.
    */
-  reimbursements: PublicCurrencyMoneyAmount2;
+  reimbursements: PublicCurrencyMoneyAmount1;
   /**
    * Payroll taxes withheld from worker pay, reducing net pay.
    */
-  workerTaxes: PublicCurrencyMoneyAmount3;
+  workerTaxes: PublicFundingPayrollTotals.WorkerTaxes;
   /**
    * Payroll taxes paid by the employer in addition to gross pay.
    */
-  employerTaxes: PublicCurrencyMoneyAmount4;
+  employerTaxes: PublicFundingPayrollTotals.EmployerTaxes;
   /**
    * Non-benefit amounts deducted from worker pay before taxes, reducing taxable pay and net pay.
    */
-  preTaxDeductions: PublicCurrencyMoneyAmount5;
+  preTaxDeductions: PublicCurrencyMoneyAmount2;
   /**
    * Non-benefit amounts deducted from worker pay after taxes, reducing net pay.
    */
-  postTaxDeductions: PublicCurrencyMoneyAmount6;
+  postTaxDeductions: PublicCurrencyMoneyAmount3;
   /**
    * Amounts workers pay toward benefits, deducted from their pay.
    */
-  workerBenefitContributions: PublicCurrencyMoneyAmount7;
+  workerBenefitContributions: PublicCurrencyMoneyAmount4;
   /**
    * Amounts the employer pays toward worker benefits in addition to gross pay.
    */
-  employerBenefitContributions: PublicCurrencyMoneyAmount8;
+  employerBenefitContributions: PublicCurrencyMoneyAmount5;
   /**
    * Banking and transaction fees paid by the employer to fund and pay the payroll.
    */
-  transactionFees: PublicCurrencyMoneyAmount9;
+  transactionFees: PublicCurrencyMoneyAmount6;
   /**
    * The employer's total payroll cost: gross pay, reimbursements, employer taxes, employer benefit contributions, and transaction fees.
    */
-  totalCost: PublicCurrencyMoneyAmount10;
+  totalCost: PublicFundingPayrollTotals.TotalCost;
+}
+
+export namespace PublicFundingPayrollTotals {
+  export interface NetPay {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface WorkerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface EmployerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface TotalCost {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
 }
 
 /**
- * The provider-reported amount the employer must fund for the payroll, when available.
+ * Amounts the worker pays toward benefits, deducted from their pay.
  */
 export interface PublicCurrencyMoneyAmount11 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -656,23 +1163,9 @@ export interface PublicCurrencyMoneyAmount11 {
  */
 export interface PublicCurrencyMoneyAmount {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * The provider-calculated amount to send for workers: gross pay plus reimbursements, less worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from recomputed totals because of provider and FX rounding.
- */
-export interface PublicCurrencyMoneyAmount1 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -684,40 +1177,11 @@ export interface PublicCurrencyMoneyAmount1 {
 /**
  * Amounts reimbursed to workers in addition to gross pay. Reimbursements increase net pay and employer cost.
  */
-export interface PublicCurrencyMoneyAmount2 {
+export interface PublicCurrencyMoneyAmount1 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Payroll taxes withheld from worker pay, reducing net pay.
- */
-export interface PublicCurrencyMoneyAmount3 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Payroll taxes paid by the employer in addition to gross pay.
- */
-export interface PublicCurrencyMoneyAmount4 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -729,10 +1193,11 @@ export interface PublicCurrencyMoneyAmount4 {
 /**
  * Non-benefit amounts deducted from worker pay before taxes, reducing taxable pay and net pay.
  */
-export interface PublicCurrencyMoneyAmount5 {
+export interface PublicCurrencyMoneyAmount2 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -744,10 +1209,11 @@ export interface PublicCurrencyMoneyAmount5 {
 /**
  * Non-benefit amounts deducted from worker pay after taxes, reducing net pay.
  */
-export interface PublicCurrencyMoneyAmount6 {
+export interface PublicCurrencyMoneyAmount3 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -759,10 +1225,11 @@ export interface PublicCurrencyMoneyAmount6 {
 /**
  * Amounts workers pay toward benefits, deducted from their pay.
  */
-export interface PublicCurrencyMoneyAmount7 {
+export interface PublicCurrencyMoneyAmount4 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -774,10 +1241,11 @@ export interface PublicCurrencyMoneyAmount7 {
 /**
  * Amounts the employer pays toward worker benefits in addition to gross pay.
  */
-export interface PublicCurrencyMoneyAmount8 {
+export interface PublicCurrencyMoneyAmount5 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -789,10 +1257,11 @@ export interface PublicCurrencyMoneyAmount8 {
 /**
  * Banking and transaction fees paid by the employer to fund and pay the payroll.
  */
-export interface PublicCurrencyMoneyAmount9 {
+export interface PublicCurrencyMoneyAmount6 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -802,12 +1271,61 @@ export interface PublicCurrencyMoneyAmount9 {
 }
 
 /**
- * The employer's total payroll cost: gross pay, reimbursements, employer taxes, employer benefit contributions, and transaction fees.
+ * Gross earnings before worker taxes, deductions, and benefit contributions. Reimbursements are reported separately.
+ */
+export interface PublicCurrencyMoneyAmount7 {
+  /**
+   * minor units — cents, e.g. 2345 for $23.45
+   * @minimum 0
+   * @maximum 9007199254740991
+   */
+  amount: number;
+  /**
+   * The server-formatted display string for the amount in its currency.
+   */
+  display: string;
+}
+
+/**
+ * Amounts reimbursed to the worker in addition to gross pay. Reimbursements increase net pay and employer cost.
+ */
+export interface PublicCurrencyMoneyAmount8 {
+  /**
+   * minor units — cents, e.g. 2345 for $23.45
+   * @minimum 0
+   * @maximum 9007199254740991
+   */
+  amount: number;
+  /**
+   * The server-formatted display string for the amount in its currency.
+   */
+  display: string;
+}
+
+/**
+ * Non-benefit amounts deducted from the worker's pay before taxes, reducing taxable pay and net pay.
+ */
+export interface PublicCurrencyMoneyAmount9 {
+  /**
+   * minor units — cents, e.g. 2345 for $23.45
+   * @minimum 0
+   * @maximum 9007199254740991
+   */
+  amount: number;
+  /**
+   * The server-formatted display string for the amount in its currency.
+   */
+  display: string;
+}
+
+/**
+ * Non-benefit amounts deducted from the worker's pay after taxes, reducing net pay.
  */
 export interface PublicCurrencyMoneyAmount10 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -820,51 +1338,98 @@ export interface PublicCurrencyMoneyAmount10 {
  * Compact paycheck totals in calculation and payroll funding currencies.
  */
 export interface PublicPaycheckSummaryTotals {
-  byCurrency: string;
-  inFundingCurrency: PublicPaycheckSummaryCurrencyTotals & string;
+  byCurrency: unknown;
+  /**
+   * Authoritative totals converted to the parent payroll funding currency after per-currency subtotaling and rounding.
+   */
+  inFundingCurrency: PublicPaycheckSummaryCurrencyTotals;
 }
 
 /**
- * Paycheck category totals in one currency. Every category is present, including zero-valued categories.
+ * Paycheck category totals in one currency. Every category is present, including zero-valued categories; netPay is null until known.
  */
 export interface PublicPaycheckCurrencyTotals {
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The currency shared by every amount in this totals object.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * Gross earnings before worker taxes, deductions, and benefit contributions. Reimbursements are reported separately.
    */
-  grossPay: PublicCurrencyMoneyAmount13;
+  grossPay: PublicCurrencyMoneyAmount7;
   /**
-   * Calculated net pay after reimbursements, worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from the amount the worker ultimately receives.
+   * Calculated net pay after reimbursements, worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from the amount the worker ultimately receives. Null in both calculation and funding currencies until net pay is known in both.
    */
-  netPay: PublicCurrencyMoneyAmount12;
+  netPay: PublicPaycheckCurrencyTotals.NetPay | null;
   /**
    * Amounts reimbursed to the worker in addition to gross pay. Reimbursements increase net pay and employer cost.
    */
-  reimbursements: PublicCurrencyMoneyAmount14;
+  reimbursements: PublicCurrencyMoneyAmount8;
   /**
    * Payroll taxes withheld from the worker's pay, reducing net pay.
    */
-  workerTaxes: PublicCurrencyMoneyAmount15;
+  workerTaxes: PublicPaycheckCurrencyTotals.WorkerTaxes;
   /**
    * Payroll taxes paid by the employer in addition to gross pay.
    */
-  employerTaxes: PublicCurrencyMoneyAmount16;
+  employerTaxes: PublicPaycheckCurrencyTotals.EmployerTaxes;
   /**
    * Non-benefit amounts deducted from the worker's pay before taxes, reducing taxable pay and net pay.
    */
-  preTaxDeductions: PublicCurrencyMoneyAmount17;
+  preTaxDeductions: PublicCurrencyMoneyAmount9;
   /**
    * Non-benefit amounts deducted from the worker's pay after taxes, reducing net pay.
    */
-  postTaxDeductions: PublicCurrencyMoneyAmount18;
+  postTaxDeductions: PublicCurrencyMoneyAmount10;
   /**
    * Amounts the worker pays toward benefits, deducted from their pay.
    */
-  workerBenefitContributions: PublicCurrencyMoneyAmount19;
+  workerBenefitContributions: PublicCurrencyMoneyAmount11;
   /**
    * Amounts the employer pays toward the worker's benefits in addition to gross pay.
    */
-  employerBenefitContributions: PublicCurrencyMoneyAmount20;
+  employerBenefitContributions: PublicCurrencyMoneyAmount12;
+}
+
+export namespace PublicPaycheckCurrencyTotals {
+  export interface NetPay {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface WorkerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
+
+  export interface EmployerTaxes {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
 }
 
 /**
@@ -873,15 +1438,19 @@ export interface PublicPaycheckCurrencyTotals {
 export type PublicExchangeRateValue = string;
 
 /**
- * The gross earnings attributed to this line in the amount's currency.
+ * An amount in ISO currency minor units with a server-formatted display value.
  */
 export interface PublicPayrollMoneyAmount {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The ISO 4217 currency of this amount.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * The server-formatted display string for the amount in its currency.
    */
@@ -892,8 +1461,15 @@ export interface PublicPayrollMoneyAmount {
  * A non-negative major-unit hourly rate. The earning amount remains authoritative.
  */
 export interface PublicHourlyRate {
-  amount: PublicHourlyRateAmount & string;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The exact hourly rate in major currency units. This is a decimal string because rates may carry sub-minor-unit precision.
+   * @pattern ^(?:0|[1-9]\d{0,17})(?:\.\d{1,18})?$
+   */
+  amount: PublicHourlyRateAmount;
+  /**
+   * The currency of the hourly rate.
+   */
+  currency: PublicPayrollCurrency;
   per: 'hour';
 }
 
@@ -902,11 +1478,15 @@ export interface PublicHourlyRate {
  */
 export interface PublicPayrollMoneyAmount1 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The ISO 4217 currency of this amount.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * The server-formatted display string for the amount in its currency.
    */
@@ -923,11 +1503,15 @@ export type PublicPaycheckDeductionTaxTreatment = 'pre_tax' | 'post_tax';
  */
 export interface PublicPayrollMoneyAmount2 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The ISO 4217 currency of this amount.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * The server-formatted display string for the amount in its currency.
    */
@@ -939,11 +1523,15 @@ export interface PublicPayrollMoneyAmount2 {
  */
 export interface PublicPayrollMoneyAmount3 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The ISO 4217 currency of this amount.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * The server-formatted display string for the amount in its currency.
    */
@@ -955,11 +1543,15 @@ export interface PublicPayrollMoneyAmount3 {
  */
 export interface PublicPayrollMoneyAmount4 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
-  currency: PublicPayrollCurrency & string;
+  /**
+   * The ISO 4217 currency of this amount.
+   */
+  currency: PublicPayrollCurrency;
   /**
    * The server-formatted display string for the amount in its currency.
    */
@@ -972,159 +1564,42 @@ export interface PublicPayrollMoneyAmount4 {
 export type PublicTaxPayer = 'worker' | 'employer';
 
 /**
- * The tax amount attributed to the party identified by payer, expressed in the amount's currency.
- */
-export interface PublicPayrollMoneyAmount5 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  currency: PublicPayrollCurrency & string;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
  * Compact paycheck totals in one calculation currency.
  */
 export interface PublicPaycheckSummaryCurrencyTotals {
-  currency: PublicPayrollCurrency & string;
   /**
-   * Calculated net pay after reimbursements, worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from the amount the worker ultimately receives.
+   * The currency shared by every amount in this totals object.
    */
-  netPay: PublicCurrencyMoneyAmount12;
+  currency: PublicPayrollCurrency;
+  /**
+   * Calculated net pay after reimbursements, worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from the amount the worker ultimately receives. Null in both calculation and funding currencies until net pay is known in both.
+   */
+  netPay: PublicPaycheckSummaryCurrencyTotals.NetPay | null;
 }
 
-/**
- * Gross earnings before worker taxes, deductions, and benefit contributions. Reimbursements are reported separately.
- */
-export interface PublicCurrencyMoneyAmount13 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Calculated net pay after reimbursements, worker taxes, deductions, and benefit contributions. It excludes payment execution fees and may differ from the amount the worker ultimately receives.
- */
-export interface PublicCurrencyMoneyAmount12 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Amounts reimbursed to the worker in addition to gross pay. Reimbursements increase net pay and employer cost.
- */
-export interface PublicCurrencyMoneyAmount14 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Payroll taxes withheld from the worker's pay, reducing net pay.
- */
-export interface PublicCurrencyMoneyAmount15 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Payroll taxes paid by the employer in addition to gross pay.
- */
-export interface PublicCurrencyMoneyAmount16 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Non-benefit amounts deducted from the worker's pay before taxes, reducing taxable pay and net pay.
- */
-export interface PublicCurrencyMoneyAmount17 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Non-benefit amounts deducted from the worker's pay after taxes, reducing net pay.
- */
-export interface PublicCurrencyMoneyAmount18 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
-}
-
-/**
- * Amounts the worker pays toward benefits, deducted from their pay.
- */
-export interface PublicCurrencyMoneyAmount19 {
-  /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
-   * @minimum 0
-   */
-  amount: number;
-  /**
-   * The server-formatted display string for the amount in its currency.
-   */
-  display: string;
+export namespace PublicPaycheckSummaryCurrencyTotals {
+  export interface NetPay {
+    /**
+     * minor units — cents, e.g. 2345 for $23.45
+     * @minimum -9007199254740991
+     * @maximum 9007199254740991
+     */
+    amount: number;
+    /**
+     * The server-formatted display string for the amount in its currency.
+     */
+    display: string;
+  }
 }
 
 /**
  * Amounts the employer pays toward the worker's benefits in addition to gross pay.
  */
-export interface PublicCurrencyMoneyAmount20 {
+export interface PublicCurrencyMoneyAmount12 {
   /**
-   * The amount in ISO 4217 minor units. For USD, 300000 represents $3,000.00.
+   * minor units — cents, e.g. 2345 for $23.45
    * @minimum 0
+   * @maximum 9007199254740991
    */
   amount: number;
   /**
@@ -1142,112 +1617,112 @@ export interface PayrollListParams {
   /**
    * The maximum number of payrolls to return, from 1 to 50.
    */
-  limit: string | null;
+  limit?: string;
   /**
    * Return payrolls after this payroll ID in the stable cursor order. Cannot be used with beforeId.
    * @pattern ^pay_
    */
-  afterId?: string | null;
+  afterId?: string;
   /**
    * Return payrolls before this payroll ID in the stable cursor order. Cannot be used with afterId.
    * @pattern ^pay_
    */
-  beforeId?: string | null;
+  beforeId?: string;
   /**
    * Payroll calculation types to include.
    */
-  types?: Array<PublicPayrollType> | null;
+  types?: Array<PublicPayrollType>;
   /**
    * Payroll subtypes to include.
    */
-  subtypes?: Array<PublicPayrollSubtype> | null;
+  subtypes?: Array<PublicPayrollSubtype>;
   /**
    * Lifecycle statuses to include. Omit to include every status.
    */
-  statuses?: Array<PublicPayrollStatus> | null;
+  statuses?: Array<PublicPayrollStatus>;
   /**
    * Pay cadences to include.
    */
-  payFrequencies?: Array<PublicPayFrequency> | null;
+  payFrequencies?: Array<PublicPayFrequency>;
   /**
    * Inclusive start of the half-open payday range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  paydayOnOrAfter?: string | null;
+  paydayOnOrAfter?: string;
   /**
    * Exclusive end of the half-open payday range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  paydayBefore?: string | null;
+  paydayBefore?: string;
   /**
    * Inclusive start of the half-open pay-period-end range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  payPeriodEndOnOrAfter?: string | null;
+  payPeriodEndOnOrAfter?: string;
   /**
    * Exclusive end of the half-open pay-period-end range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  payPeriodEndBefore?: string | null;
+  payPeriodEndBefore?: string;
 }
 
 export interface PayrollListPaychecksParams {
   /**
    * The maximum number of paychecks to return, from 1 to 50.
    */
-  limit: string | null;
+  limit?: string;
   /**
    * Return paychecks after this paycheck ID in the stable cursor order. Cannot be used with beforeId.
    * @pattern ^pyc_
    */
-  afterId?: string | null;
+  afterId?: string;
   /**
    * Return paychecks before this paycheck ID in the stable cursor order. Cannot be used with afterId.
    * @pattern ^pyc_
    */
-  beforeId?: string | null;
+  beforeId?: string;
   /**
    * Payrolls whose paychecks should be included.
    */
-  payrollIds?: Array<string> | null;
+  payrollIds?: Array<string>;
   /**
    * Workers whose paychecks should be included.
    */
-  workerIds?: Array<string> | null;
+  workerIds?: Array<string>;
   /**
    * Worker classifications in effect for the paycheck to include. Omit to include every worker type visible to the API key.
    */
-  workerTypes?: Array<'us_w2' | 'us_1099' | 'global_contractor'> | null;
+  workerTypes?: Array<'us_w2' | 'us_1099' | 'global_contractor' | 'eor_employee'>;
   /**
    * Payroll calculation types to include, subject to the API key permissions.
    */
-  payrollTypes?: Array<PublicPayrollType> | null;
+  payrollTypes?: Array<PublicPayrollType>;
   /**
    * Lifecycle statuses to include. Omit to include every status.
    */
-  statuses?: Array<PublicPaycheckStatus> | null;
+  statuses?: Array<PublicPaycheckStatus>;
   /**
    * Payment methods to include.
    */
-  paymentMethods?: Array<PublicPaycheckPaymentMethod> | null;
+  paymentMethods?: Array<PublicPaycheckPaymentMethod>;
   /**
    * Paycheck compensation currencies to include.
    */
-  compensationCurrencies?: Array<PublicPayrollCurrency> | null;
+  compensationCurrencies?: Array<PublicPayrollCurrency>;
   /**
    * Pay cadences to include.
    */
-  payFrequencies?: Array<PublicPayFrequency> | null;
+  payFrequencies?: Array<PublicPayFrequency>;
   /**
    * Inclusive start of the half-open payday range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  paydayOnOrAfter?: string | null;
+  paydayOnOrAfter?: string;
   /**
    * Exclusive end of the half-open payday range.
    * @pattern ^\d{4}-\d{2}-\d{2}$
    */
-  paydayBefore?: string | null;
+  paydayBefore?: string;
 }
 export declare namespace Payroll {
   export {
@@ -1301,17 +1776,8 @@ export declare namespace Payroll {
     type PublicPayrollMoneyAmount3 as PublicPayrollMoneyAmount3,
     type PublicPayrollMoneyAmount4 as PublicPayrollMoneyAmount4,
     type PublicTaxPayer as PublicTaxPayer,
-    type PublicPayrollMoneyAmount5 as PublicPayrollMoneyAmount5,
     type PublicPaycheckSummaryCurrencyTotals as PublicPaycheckSummaryCurrencyTotals,
-    type PublicCurrencyMoneyAmount13 as PublicCurrencyMoneyAmount13,
     type PublicCurrencyMoneyAmount12 as PublicCurrencyMoneyAmount12,
-    type PublicCurrencyMoneyAmount14 as PublicCurrencyMoneyAmount14,
-    type PublicCurrencyMoneyAmount15 as PublicCurrencyMoneyAmount15,
-    type PublicCurrencyMoneyAmount16 as PublicCurrencyMoneyAmount16,
-    type PublicCurrencyMoneyAmount17 as PublicCurrencyMoneyAmount17,
-    type PublicCurrencyMoneyAmount18 as PublicCurrencyMoneyAmount18,
-    type PublicCurrencyMoneyAmount19 as PublicCurrencyMoneyAmount19,
-    type PublicCurrencyMoneyAmount20 as PublicCurrencyMoneyAmount20,
     type PublicHourlyRateAmount as PublicHourlyRateAmount,
     type PayrollListParams as PayrollListParams,
     type PayrollListPaychecksParams as PayrollListPaychecksParams,

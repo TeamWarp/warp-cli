@@ -12,7 +12,8 @@
 //   - SCALAR_SMOKE_REPORT: a file path; when set, the run writes a JSON report there instead of
 //     printing a table. The generator uses this to collect per-operation results.
 import { execFile } from 'node:child_process';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
@@ -35,13 +36,20 @@ type SmokeResult = {
 // absent when the command has no optional flag and so has only one case. `args` is the argv
 // passed to the built CLI; the other fields are metadata used for filtering and reporting. This
 // list is generated, so it stays in sync with the CLI command surface.
-const cases: { operation: string; method: string; path: string; label?: string; args: string[] }[] = [
+const cases: {
+  operation: string;
+  method: string;
+  path: string;
+  label?: string;
+  args: string[];
+  input?: string;
+}[] = [
   {
     operation: 'list',
     method: 'GET',
     path: '/v1/benefits/health_plans',
     label: 'required params',
-    args: ['benefits:health-plans', 'list', '--limit', 'limit', '--statuses', '["active"]'],
+    args: ['benefits:health-plans', 'list'],
   },
 
   {
@@ -58,12 +66,12 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'chpl_1234',
       '--before-id',
       'chpl_1234',
-      '--types',
-      '["medical"]',
-      '--statuses',
-      '["active"]',
-      '--carrier-ids',
-      '["carrierId"]',
+      '--type',
+      'medical',
+      '--status',
+      'active',
+      '--carrier-id',
+      'carrierId',
     ],
   },
 
@@ -79,7 +87,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/benefits/retirement_plans',
     label: 'required params',
-    args: ['benefits:retirement-plans', 'list', '--limit', 'limit', '--statuses', '["active"]'],
+    args: ['benefits:retirement-plans', 'list'],
   },
 
   {
@@ -96,10 +104,26 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'crpl_1234',
       '--before-id',
       'crpl_1234',
-      '--types',
-      '["401k"]',
-      '--statuses',
-      '["active"]',
+      '--type',
+      '401k',
+      '--status',
+      'active',
+    ],
+  },
+
+  {
+    operation: 'create',
+    method: 'POST',
+    path: '/v1/benefits/retirement_plans',
+    args: [
+      'benefits:retirement-plans',
+      'create',
+      '--type',
+      '401k',
+      '--name',
+      'x',
+      '--effective-start-date',
+      '',
     ],
   },
 
@@ -111,11 +135,38 @@ const cases: { operation: string; method: string; path: string; label?: string; 
   },
 
   {
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/benefits/retirement_plans/{id}',
+    label: 'required params',
+    args: ['benefits:retirement-plans', 'update', 'crpl_1234'],
+    input: '{}',
+  },
+
+  {
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/benefits/retirement_plans/{id}',
+    label: 'all params',
+    args: [
+      'benefits:retirement-plans',
+      'update',
+      'crpl_1234',
+      '--name',
+      'x',
+      '--effective-start-date',
+      '',
+      '--effective-end-date',
+      '',
+    ],
+  },
+
+  {
     operation: 'list',
     method: 'GET',
     path: '/v1/benefits/deductions',
     label: 'required params',
-    args: ['benefits:deductions', 'list', '--limit', 'limit', '--statuses', '["active"]'],
+    args: ['benefits:deductions', 'list'],
   },
 
   {
@@ -132,18 +183,64 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'pbdg_1234',
       '--before-id',
       'pbdg_1234',
-      '--worker-ids',
-      '["workerId"]',
-      '--categories',
-      '["health"]',
-      '--types',
-      '["medical"]',
-      '--statuses',
-      '["active"]',
-      '--health-plan-ids',
-      '["healthPlanId"]',
-      '--retirement-plan-ids',
-      '["retirementPlanId"]',
+      '--worker-id',
+      'workerId',
+      '--category',
+      'health',
+      '--type',
+      'medical',
+      '--status',
+      'active',
+      '--health-plan-id',
+      'healthPlanId',
+      '--retirement-plan-id',
+      'retirementPlanId',
+    ],
+  },
+
+  {
+    operation: 'create',
+    method: 'POST',
+    path: '/v1/benefits/deductions',
+    label: 'required params',
+    args: [
+      'benefits:deductions',
+      'create',
+      '--worker-id',
+      'wrk_1234',
+      '--type',
+      'medical',
+      '--calculation',
+      '{"type":"fixed_amount","frequency":"monthly","employeeContribution":{"amount":0,"currency":"USD"},"employerContribution":{"amount":0,"currency":"USD"}}',
+      '--effective-start-date',
+      '',
+    ],
+  },
+
+  {
+    operation: 'create',
+    method: 'POST',
+    path: '/v1/benefits/deductions',
+    label: 'all params',
+    args: [
+      'benefits:deductions',
+      'create',
+      '--worker-id',
+      'wrk_1234',
+      '--type',
+      'medical',
+      '--plan',
+      '{"type":"health_plan","id":"chpl_1234"}',
+      '--name',
+      'x',
+      '--calculation',
+      '{"type":"fixed_amount","frequency":"monthly","employeeContribution":{"amount":0,"currency":"USD"},"employerContribution":{"amount":0,"currency":"USD"}}',
+      '--recurrence',
+      'recurring',
+      '--effective-start-date',
+      '',
+      '--effective-end-date',
+      '',
     ],
   },
 
@@ -152,6 +249,44 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/benefits/deductions/{id}',
     args: ['benefits:deductions', 'get', 'pbdg_1234'],
+  },
+
+  {
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/benefits/deductions/{id}',
+    label: 'required params',
+    args: ['benefits:deductions', 'update', 'pbdg_1234'],
+    input: '{}',
+  },
+
+  {
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/benefits/deductions/{id}',
+    label: 'all params',
+    args: [
+      'benefits:deductions',
+      'update',
+      'pbdg_1234',
+      '--name',
+      'x',
+      '--calculation',
+      '{"type":"fixed_amount","frequency":"monthly","employeeContribution":{"amount":0,"currency":"USD"},"employerContribution":{"amount":0,"currency":"USD"}}',
+      '--recurrence',
+      'recurring',
+      '--status',
+      'active',
+      '--effective-end-date',
+      '',
+    ],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/company',
+    args: ['company', 'list'],
   },
 
   {
@@ -166,7 +301,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'POST',
     path: '/v1/custom_fields',
     label: 'required params',
-    args: ['custom-fields', 'create', '--name', 'name', '--type', 'text', '--category', 'info'],
+    args: ['custom-fields', 'create', '--name', 'x', '--type', 'text', '--category', 'info'],
   },
 
   {
@@ -178,9 +313,9 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'custom-fields',
       'create',
       '--name',
-      'name',
+      'x',
       '--description',
-      'description',
+      '',
       '--type',
       'text',
       '--config',
@@ -192,8 +327,8 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--input-by',
       'admin',
       '--required',
-      '--options',
-      '[{"label":"x","value":"x"}]',
+      '--option',
+      '{"label":"x","value":"x"}',
     ],
   },
 
@@ -210,6 +345,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     path: '/v1/custom_fields/{id}',
     label: 'required params',
     args: ['custom-fields', 'update', 'cf_1234'],
+    input: '{}',
   },
 
   {
@@ -222,9 +358,9 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'update',
       'cf_1234',
       '--name',
-      'name',
+      'x',
       '--description',
-      'description',
+      '',
       '--config',
       '{}',
       '--category',
@@ -249,7 +385,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'POST',
     path: '/v1/custom_fields/{id}/options',
     label: 'required params',
-    args: ['custom-fields', 'create-option', 'cf_1234', '--label', 'label', '--value', 'value'],
+    args: ['custom-fields', 'create-option', 'cf_1234', '--label', 'x', '--value', 'x'],
   },
 
   {
@@ -257,17 +393,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'POST',
     path: '/v1/custom_fields/{id}/options',
     label: 'all params',
-    args: [
-      'custom-fields',
-      'create-option',
-      'cf_1234',
-      '--label',
-      'label',
-      '--value',
-      'value',
-      '--sort-order',
-      '1',
-    ],
+    args: ['custom-fields', 'create-option', 'cf_1234', '--label', 'x', '--value', 'x', '--sort-order', '0'],
   },
 
   {
@@ -276,6 +402,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     path: '/v1/custom_field_options/{id}',
     label: 'required params',
     args: ['custom-fields', 'update-option', 'cfo_1234'],
+    input: '{}',
   },
 
   {
@@ -283,7 +410,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'PATCH',
     path: '/v1/custom_field_options/{id}',
     label: 'all params',
-    args: ['custom-fields', 'update-option', 'cfo_1234', '--label', 'label', '--sort-order', '1'],
+    args: ['custom-fields', 'update-option', 'cfo_1234', '--label', 'x', '--sort-order', '0'],
   },
 
   {
@@ -313,7 +440,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/custom_field_values',
     label: 'all params',
-    args: ['custom-fields', 'list-values', '--worker-ids', '["workerId"]', '--field-ids', '["fieldId"]'],
+    args: ['custom-fields', 'list-values', '--worker-id', 'workerId', '--field-id', 'fieldId'],
   },
 
   {
@@ -344,7 +471,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/departments',
     label: 'required params',
-    args: ['departments', 'list', '--limit', 'limit'],
+    args: ['departments', 'list'],
   },
 
   {
@@ -359,7 +486,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     operation: 'create',
     method: 'POST',
     path: '/v1/departments',
-    args: ['departments', 'create', '--name', 'name'],
+    args: ['departments', 'create', '--name', 'x'],
   },
 
   {
@@ -368,6 +495,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     path: '/v1/departments/{id}',
     label: 'required params',
     args: ['departments', 'update', 'dpt_1234'],
+    input: '{}',
   },
 
   {
@@ -375,7 +503,79 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'PATCH',
     path: '/v1/departments/{id}',
     label: 'all params',
-    args: ['departments', 'update', 'dpt_1234', '--name', 'name'],
+    args: ['departments', 'update', 'dpt_1234', '--name', ''],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/i9_verifications',
+    label: 'required params',
+    args: ['i9-verifications', 'list'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/i9_verifications',
+    label: 'all params',
+    args: [
+      'i9-verifications',
+      'list',
+      '--limit',
+      'limit',
+      '--after-id',
+      'i9v_1234',
+      '--before-id',
+      'i9v_1234',
+      '--worker-id',
+      'workerId',
+      '--status',
+      'not_started',
+    ],
+  },
+
+  {
+    operation: 'get',
+    method: 'GET',
+    path: '/v1/i9_verifications/{id}',
+    args: ['i9-verifications', 'get', 'i9v_1234'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/bank_accounts',
+    label: 'required params',
+    args: ['bank-accounts', 'list'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/bank_accounts',
+    label: 'all params',
+    args: [
+      'bank-accounts',
+      'list',
+      '--limit',
+      'limit',
+      '--after-id',
+      'bank_1234',
+      '--before-id',
+      'bank_1234',
+      '--worker-id',
+      'workerId',
+      '--status',
+      'verified',
+    ],
+  },
+
+  {
+    operation: 'get',
+    method: 'GET',
+    path: '/v1/bank_accounts/{id}',
+    args: ['bank-accounts', 'get', 'bank_1234'],
   },
 
   {
@@ -390,7 +590,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/offers',
     label: 'required params',
-    args: ['offers', 'list', '--limit', 'limit'],
+    args: ['offers', 'list'],
   },
 
   {
@@ -407,10 +607,10 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'offr_1234',
       '--before-id',
       'offr_1234',
-      '--statuses',
-      '["draft"]',
-      '--worker-types',
-      '["employee"]',
+      '--status',
+      'draft',
+      '--worker-type',
+      'employee',
       '--candidate-email',
       'john@joinwarp.com',
     ],
@@ -431,7 +631,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--worker-type',
       'employee',
       '--compensation',
-      '{"payBasis":"year","payCurrency":"USD","payRate":0}',
+      '{"payBasis":"year","payCurrency":"USD","payRate":1}',
     ],
   },
 
@@ -458,9 +658,9 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--worker-type',
       'employee',
       '--compensation',
-      '{"payBasis":"year","payCurrency":"USD","payRate":0,"payType":"fixed","payVariableRate":0,"signOnBonus":0,"relocationBonus":0,"stockOptions":0,"vestingScheduleMonths":0,"cliffMonths":0}',
+      '{"payBasis":"year","payCurrency":"USD","payRate":1,"payType":"fixed","payVariableRate":1,"signOnBonus":1,"relocationBonus":1,"stockOptions":0,"vestingScheduleMonths":0,"cliffMonths":0}',
       '--expiration-time',
-      'expirationTime',
+      '',
       '--background-check-work-location',
       '{"country":"","state":"","city":""}',
     ],
@@ -479,14 +679,14 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'POST',
     path: '/v1/offers/{id}/void',
     label: 'all params',
-    args: ['offers', 'void', 'offr_1234', '--void-reason', 'candidate_declined', '--void-notes', 'voidNotes'],
+    args: ['offers', 'void', 'offr_1234', '--void-reason', 'candidate_declined', '--void-notes', ''],
   },
 
   {
     operation: 'extendDeadline',
     method: 'POST',
     path: '/v1/offers/{id}/extend-deadline',
-    args: ['offers', 'extend-deadline', 'offr_1234', '--expiration-time', 'expirationTime'],
+    args: ['offers', 'extend-deadline', 'offr_1234', '--expiration-time', ''],
   },
 
   {
@@ -501,7 +701,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/pay_rates',
     label: 'required params',
-    args: ['pay-rates', 'list', '--limit', 'limit'],
+    args: ['pay-rates', 'list'],
   },
 
   {
@@ -537,11 +737,101 @@ const cases: { operation: string; method: string; path: string; label?: string; 
   },
 
   {
+    operation: 'create',
+    method: 'POST',
+    path: '/v1/pay_rates/regular',
+    label: 'required params',
+    args: [
+      'pay-rates:regular',
+      'create',
+      '--worker-id',
+      'wrk_khac8380c2Lm',
+      '--type',
+      'salary',
+      '--currency',
+      'USD',
+      '--effective-date',
+      '',
+    ],
+  },
+
+  {
+    operation: 'create',
+    method: 'POST',
+    path: '/v1/pay_rates/regular',
+    label: 'all params',
+    args: [
+      'pay-rates:regular',
+      'create',
+      '--worker-id',
+      'wrk_khac8380c2Lm',
+      '--type',
+      'salary',
+      '--amount',
+      '12500000',
+      '--currency',
+      'USD',
+      '--effective-date',
+      '',
+      '--require-hours-submission',
+      '--description',
+      '',
+      '--notes',
+      '',
+    ],
+  },
+
+  {
+    operation: 'delete',
+    method: 'DELETE',
+    path: '/v1/pay_rates/regular',
+    args: ['pay-rates:regular', 'delete', '--worker-id', 'wrk_khac8380c2Lm', '--effective-date', ''],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/pay_splits',
+    label: 'required params',
+    args: ['pay-splits', 'list', '--status', 'active'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/pay_splits',
+    label: 'all params',
+    args: [
+      'pay-splits',
+      'list',
+      '--limit',
+      'limit',
+      '--after-id',
+      'nps_1234',
+      '--before-id',
+      'nps_1234',
+      '--worker-id',
+      'workerId',
+      '--type',
+      'percentage',
+      '--status',
+      'active',
+    ],
+  },
+
+  {
+    operation: 'get',
+    method: 'GET',
+    path: '/v1/pay_splits/{id}',
+    args: ['pay-splits', 'get', 'nps_1234'],
+  },
+
+  {
     operation: 'list',
     method: 'GET',
     path: '/v1/payrolls',
     label: 'required params',
-    args: ['payroll', 'list', '--limit', 'limit'],
+    args: ['payroll', 'list'],
   },
 
   {
@@ -558,14 +848,14 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'pay_1234',
       '--before-id',
       'pay_1234',
-      '--types',
-      '["us"]',
-      '--subtypes',
-      '["regular"]',
-      '--statuses',
-      '["draft"]',
-      '--pay-frequencies',
-      '["weekly"]',
+      '--type',
+      'us',
+      '--subtype',
+      'regular',
+      '--status',
+      'preparing',
+      '--pay-frequency',
+      'weekly',
       '--payday-on-or-after',
       'paydayOnOrAfter',
       '--payday-before',
@@ -589,7 +879,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/paychecks',
     label: 'required params',
-    args: ['payroll', 'list-paychecks', '--limit', 'limit'],
+    args: ['payroll', 'list-paychecks'],
   },
 
   {
@@ -606,22 +896,22 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'pyc_1234',
       '--before-id',
       'pyc_1234',
-      '--payroll-ids',
-      '["payrollId"]',
-      '--worker-ids',
-      '["workerId"]',
-      '--worker-types',
-      '["us_w2"]',
-      '--payroll-types',
-      '["us"]',
-      '--statuses',
-      '["draft"]',
-      '--payment-methods',
-      '["direct_deposit"]',
-      '--compensation-currencies',
-      '["USD"]',
-      '--pay-frequencies',
-      '["weekly"]',
+      '--payroll-id',
+      'payrollId',
+      '--worker-id',
+      'workerId',
+      '--worker-type',
+      'us_w2',
+      '--payroll-type',
+      'us',
+      '--status',
+      'draft',
+      '--payment-method',
+      'direct_deposit',
+      '--compensation-currency',
+      'USD',
+      '--pay-frequency',
+      'weekly',
       '--payday-on-or-after',
       'paydayOnOrAfter',
       '--payday-before',
@@ -641,7 +931,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/time_off/assignments',
     label: 'required params',
-    args: ['time-off', 'list-assignments', '--limit', 'limit'],
+    args: ['time-off', 'list-assignments'],
   },
 
   {
@@ -658,10 +948,10 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'wrkasn_1234',
       '--before-id',
       'wrkasn_1234',
-      '--policy-ids',
-      '["policyId"]',
-      '--worker-ids',
-      '["workerId"]',
+      '--policy-id',
+      'policyId',
+      '--worker-id',
+      'workerId',
     ],
   },
 
@@ -670,7 +960,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/time_off/balances',
     label: 'required params',
-    args: ['time-off', 'list-balances', '--limit', 'limit'],
+    args: ['time-off', 'list-balances'],
   },
 
   {
@@ -687,10 +977,10 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'wrkasn_1234',
       '--before-id',
       'wrkasn_1234',
-      '--policy-ids',
-      '["policyId"]',
-      '--worker-ids',
-      '["workerId"]',
+      '--policy-id',
+      'policyId',
+      '--worker-id',
+      'workerId',
       '--start-date',
       'startDate',
       '--end-date',
@@ -703,7 +993,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/time_off/requests',
     label: 'required params',
-    args: ['time-off', 'list-requests', '--limit', 'limit'],
+    args: ['time-off', 'list-requests'],
   },
 
   {
@@ -720,12 +1010,12 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'afterId',
       '--before-id',
       'beforeId',
-      '--statuses',
-      '["pending"]',
-      '--policy-ids',
-      '["policyId"]',
-      '--worker-ids',
-      '["workerId"]',
+      '--status',
+      'pending',
+      '--policy-id',
+      'policyId',
+      '--worker-id',
+      'workerId',
       '--starts-on-or-after',
       'startsOnOrAfter',
       '--starts-before',
@@ -742,7 +1032,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/time_off/policies',
     label: 'required params',
-    args: ['time-off:policies', 'list', '--limit', 'limit'],
+    args: ['time-off:policies', 'list'],
   },
 
   {
@@ -770,33 +1060,63 @@ const cases: { operation: string; method: string; path: string; label?: string; 
   },
 
   {
-    operation: 'list',
-    method: 'GET',
-    path: '/v1/workers',
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/workers/{id}',
     label: 'required params',
-    args: ['workers', 'list', '--limit', 'limit'],
+    args: ['workers', 'update', 'wrk_1234'],
+    input: '{}',
   },
 
   {
-    operation: 'list',
-    method: 'GET',
-    path: '/v1/workers',
+    operation: 'update',
+    method: 'PATCH',
+    path: '/v1/workers/{id}',
     label: 'all params',
     args: [
       'workers',
-      'list',
-      '--limit',
-      'limit',
-      '--after-id',
+      'update',
       'wrk_1234',
-      '--before-id',
-      'wrk_1234',
-      '--statuses',
-      '["draft"]',
-      '--types',
-      '["employee"]',
+      '--first-name',
+      'x',
+      '--last-name',
+      'x',
+      '--preferred-name',
+      '',
+      '--t-shirt-size',
+      'XS',
+      '--dietary-restrictions',
+      '{}',
+      '--email',
+      'john@joinwarp.com',
       '--work-email',
-      'workEmail',
+      'john@joinwarp.com',
+      '--phone',
+      '',
+      '--time-zone',
+      'America/New_York',
+      '--date-of-birth',
+      '1990-06-15',
+      '--marital-status',
+      'married',
+      '--biological-sex',
+      'male',
+      '--address',
+      '{}',
+      '--position',
+      'x',
+      '--department-id',
+      'dpt_1234',
+      '--manager-id',
+      'wrk_1234',
+      '--level-id',
+      'jlvl_1234',
+      '--start-date',
+      '',
+      '--workplace-id',
+      'wkp_1234',
+      '--state-registration',
+      'self_managed',
     ],
   },
 
@@ -815,6 +1135,44 @@ const cases: { operation: string; method: string; path: string; label?: string; 
   },
 
   {
+    operation: 'revealSsn',
+    method: 'POST',
+    path: '/v1/workers/reveal_ssn',
+    args: ['workers', 'reveal-ssn', '--worker-id', 'wrk_khac8380c2Lm', '--worker-id', 'wrk_q7Vm2pR9xK4c'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/workers',
+    label: 'required params',
+    args: ['workers', 'list'],
+  },
+
+  {
+    operation: 'list',
+    method: 'GET',
+    path: '/v1/workers',
+    label: 'all params',
+    args: [
+      'workers',
+      'list',
+      '--limit',
+      'limit',
+      '--after-id',
+      'wrk_1234',
+      '--before-id',
+      'wrk_1234',
+      '--status',
+      'draft',
+      '--type',
+      'employee',
+      '--work-email',
+      'workEmail',
+    ],
+  },
+
+  {
     operation: 'createEmployee',
     method: 'POST',
     path: '/v1/workers/employee',
@@ -829,7 +1187,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--position',
       'Software Engineer',
       '--start-date',
-      'startDate',
+      '',
       '--email',
       'john@joinwarp.com',
       '--department-id',
@@ -839,7 +1197,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--work-location',
       '{"type":"office","workplaceId":"wkp_1234"}',
       '--compensation',
-      '{"amount":0,"per":"hour"}',
+      '{"amount":85000,"per":"hour"}',
     ],
   },
 
@@ -858,7 +1216,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--position',
       'Software Engineer',
       '--start-date',
-      'startDate',
+      '',
       '--email',
       'john@joinwarp.com',
       '--work-email',
@@ -873,11 +1231,11 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--manager-id',
       'wrk_1234',
       '--stock-options',
-      '1',
+      '0',
       '--work-location',
       '{"type":"office","workplaceId":"wkp_1234"}',
       '--compensation',
-      '{"amount":0,"per":"hour"}',
+      '{"amount":85000,"per":"hour"}',
       '--pay-schedule',
       'weekly',
     ],
@@ -900,7 +1258,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--position',
       'Design Consultant',
       '--start-date',
-      'startDate',
+      '',
       '--email',
       'john@joinwarp.com',
       '--department-id',
@@ -931,9 +1289,9 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--business-name',
       'Galt Enterprises, LLC',
       '--scope-of-work',
-      'scopeOfWork',
+      '',
       '--start-date',
-      'startDate',
+      '',
       '--email',
       'john@joinwarp.com',
       '--work-email',
@@ -947,7 +1305,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       '--work-country',
       'AD',
       '--compensation',
-      '{"currency":"USD","amount":0,"per":"year"}',
+      '{"currency":"USD","amount":5000,"per":"year"}',
       '--pay-schedule',
       'weekly',
     ],
@@ -965,7 +1323,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'GET',
     path: '/v1/workplaces',
     label: 'required params',
-    args: ['workplaces', 'list', '--limit', 'limit'],
+    args: ['workplaces', 'list'],
   },
 
   {
@@ -985,7 +1343,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'workplaces',
       'create',
       '--name',
-      'name',
+      'x',
       '--type',
       'remote',
       '--address',
@@ -1002,7 +1360,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
       'workplaces',
       'create',
       '--name',
-      'name',
+      'x',
       '--type',
       'remote',
       '--address',
@@ -1016,6 +1374,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     path: '/v1/workplaces/{id}',
     label: 'required params',
     args: ['workplaces', 'update', 'wkp_1234'],
+    input: '{}',
   },
 
   {
@@ -1023,7 +1382,7 @@ const cases: { operation: string; method: string; path: string; label?: string; 
     method: 'PATCH',
     path: '/v1/workplaces/{id}',
     label: 'all params',
-    args: ['workplaces', 'update', 'wkp_1234', '--name', 'name'],
+    args: ['workplaces', 'update', 'wkp_1234', '--name', ''],
   },
 ];
 
@@ -1054,8 +1413,32 @@ const resolveBinPath = (): string => {
   );
 };
 
+// A `file` flag is a path the CLI opens, so its argv token is a placeholder rather than a sampled
+// value — nothing the schema could produce names a real file. One temporary file backs every such
+// flag in the run: the commands only need the path to resolve and the bytes to arrive.
+const createSmokeFile = (): string => {
+  const dir = mkdtempSync(join(tmpdir(), 'scalar-cli-smoke-'));
+  const path = join(dir, 'smoke-upload.txt');
+  writeFileSync(path, 'scalar smoke test upload\n', 'utf8');
+  return path;
+};
+
+/**
+ * How many commands run at once, capped at the number of cases there are.
+ *
+ * SCALAR_SMOKE_CONCURRENCY overrides the default; anything unparseable falls back to it.
+ */
+const smokeConcurrency = (caseCount: number): number => {
+  const override = Number.parseInt(process.env['SCALAR_SMOKE_CONCURRENCY'] ?? '', 10);
+  const limit = Number.isInteger(override) && override > 0 ? override : 32;
+  return Math.min(limit, caseCount);
+};
+
 const main = async (): Promise<void> => {
   const binPath = resolveBinPath();
+  const smokeFilePath = cases.some((testCase) => testCase.args.includes('__scalar_smoke_file__'))
+    ? createSmokeFile()
+    : undefined;
 
   // SCALAR_SMOKE_FILTER (comma-separated) keeps only cases whose operation name or path matches
   // one of the needles, so a caller can smoke-test a subset. With no filter, every case runs.
@@ -1073,10 +1456,18 @@ const main = async (): Promise<void> => {
         )
       : cases;
 
-  // Run every selected command concurrently. Promise.allSettled means one failing command never
-  // blocks the others, so a single run reports the status of every endpoint.
-  const settled = await Promise.allSettled(
-    selected.map(async (testCase): Promise<SmokeResult> => {
+  // Run the selected commands under a bounded worker pool rather than all at once. Every case
+  // spawns a whole node process running the built binary, so an unbounded fan-out over a large
+  // SDK's command surface would swamp the machine. Each worker pulls the next index off a shared
+  // cursor and writes into a pre-sized array, so results stay in case order however the workers
+  // interleave. The per-case body catches everything and never rejects, so one failing command
+  // still cannot block the others.
+  const results: SmokeResult[] = new Array<SmokeResult>(selected.length);
+  let cursor = 0;
+  const runNext = async (): Promise<void> => {
+    for (let index = cursor++; index < selected.length; index = cursor++) {
+      const testCase = selected[index];
+      if (!testCase) continue;
       const startedAt = Date.now();
       // `label` distinguishes the required-flags run from the all-flags run of the same command;
       // it is omitted entirely when the command contributed only one case.
@@ -1089,12 +1480,17 @@ const main = async (): Promise<void> => {
       try {
         // Pass the current environment through so the embedded SDK picks up the base URL and
         // credentials; node runs the built bin exactly as the published executable would.
-        await execFileAsync('node', [binPath, ...testCase.args], {
+        const args = testCase.args.map((arg) =>
+          arg === '__scalar_smoke_file__' && smokeFilePath ? smokeFilePath : arg,
+        );
+        const execution = execFileAsync('node', [binPath, ...args], {
           env: process.env,
           timeout: COMMAND_TIMEOUT_MS,
           maxBuffer: 1024 * 1024 * 20,
         });
-        return { ...identity, status: 'passed', durationMs: Date.now() - startedAt };
+        execution.child.stdin?.end(testCase.input ?? '');
+        await execution;
+        results[index] = { ...identity, status: 'passed', durationMs: Date.now() - startedAt };
       } catch (error) {
         // Surface stderr (commander/runtime error output) when present; fall back to the message.
         const detail =
@@ -1103,24 +1499,16 @@ const main = async (): Promise<void> => {
             : '';
         const message =
           detail.trim() || (error instanceof Error ? (error.stack ?? error.message) : String(error));
-        return { ...identity, status: 'failed', durationMs: Date.now() - startedAt, error: message };
-      }
-    }),
-  );
-
-  // allSettled never rejects, but defensively map any rejected slot to a failed result.
-  const results: SmokeResult[] = settled.map((result) =>
-    result.status === 'fulfilled'
-      ? result.value
-      : {
-          operation: 'unknown',
-          method: '',
-          path: '',
+        results[index] = {
+          ...identity,
           status: 'failed',
-          durationMs: 0,
-          error: String(result.reason),
-        },
-  );
+          durationMs: Date.now() - startedAt,
+          error: message,
+        };
+      }
+    }
+  };
+  await Promise.all(Array.from({ length: smokeConcurrency(selected.length) }, runNext));
   const failed = results.filter((result) => result.status === 'failed');
 
   // With SCALAR_SMOKE_REPORT set, write a machine-readable report; otherwise print a table.

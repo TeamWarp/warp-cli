@@ -9,20 +9,40 @@ export class RetirementPlans extends APIResource {
   /**
    * List company retirement plans. Defaults to active plans. A plan whose effectiveEndDate has elapsed is reported and filtered as terminated.
    *
-   * @param {RetirementPlanListParams} query - The parameters to send with the request.
+   * @param {RetirementPlanListParams} [query] - The parameters to send with the request.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
    * @returns {APIPromise<RetirementPlanListResponse>} Success
    *
    * @example
    * ```ts
-   * const retirementPlan = await client.benefits.retirementPlans.list({
-   *   limit: 'limit',
-   *   statuses: ['active'],
+   * const retirementPlan = await client.benefits.retirementPlans.list();
+   * ```
+   */
+  list(
+    query: RetirementPlanListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<RetirementPlanListResponse> {
+    return this._client.get('/v1/benefits/retirement_plans', { query, ...options });
+  }
+
+  /**
+   * Create a retirement plan for a company on the manual or PayKonnect retirement channel.
+   *
+   * @param {RetirementPlanCreateParams} body - The request body to send.
+   * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
+   * @returns {APIPromise<PublicRetirementPlan>}
+   *
+   * @example
+   * ```ts
+   * const publicRetirementPlan = await client.benefits.retirementPlans.create({
+   *   type: '401k',
+   *   name: 'x',
+   *   effectiveStartDate: '',
    * });
    * ```
    */
-  list(query: RetirementPlanListParams, options?: RequestOptions): APIPromise<RetirementPlanListResponse> {
-    return this._client.get('/v1/benefits/retirement_plans', { query, ...options });
+  create(body: RetirementPlanCreateParams, options?: RequestOptions): APIPromise<PublicRetirementPlan> {
+    return this._client.post('/v1/benefits/retirement_plans', { body, ...options });
   }
 
   /**
@@ -30,7 +50,7 @@ export class RetirementPlans extends APIResource {
    *
    * @param {string} id - The tag of a company retirement plan.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicRetirementPlan>} A company retirement plan available through Warp.
+   * @returns {APIPromise<PublicRetirementPlan>}
    *
    * @example
    * ```ts
@@ -39,6 +59,27 @@ export class RetirementPlans extends APIResource {
    */
   get(id: string, options?: RequestOptions): APIPromise<PublicRetirementPlan> {
     return this._client.get(__scalarPath`/v1/benefits/retirement_plans/${id}`, options);
+  }
+
+  /**
+   * Update a retirement plan for a company on the manual or PayKonnect retirement channel.
+   *
+   * @param {string} id - The tag of a company retirement plan.
+   * @param {RetirementPlanUpdateParams} body - The request body to send.
+   * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
+   * @returns {APIPromise<PublicRetirementPlan>}
+   *
+   * @example
+   * ```ts
+   * const publicRetirementPlan = await client.benefits.retirementPlans.update('crpl_1234', {});
+   * ```
+   */
+  update(
+    id: string,
+    body: RetirementPlanUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<PublicRetirementPlan> {
+    return this._client.patch(__scalarPath`/v1/benefits/retirement_plans/${id}`, { body, ...options });
   }
 }
 
@@ -60,7 +101,7 @@ export interface PublicRetirementPlan {
    */
   name: string;
   /**
-   * The system administering the plan. Manual plans are administered by the company outside a connected provider.
+   * The system administering the plan. Manual plans are administered by the company outside a connected provider. PayKonnect plans are kept in sync by PayKonnect.
    */
   provider: PublicRetirementPlanProvider;
   /**
@@ -80,9 +121,9 @@ export interface PublicRetirementPlan {
 }
 
 /**
- * The system administering the plan. Manual plans are administered by the company outside a connected provider.
+ * The system administering the plan. Manual plans are administered by the company outside a connected provider. PayKonnect plans are kept in sync by PayKonnect.
  */
-export type PublicRetirementPlanProvider = 'manual' | 'human_interest' | 'accrue';
+export type PublicRetirementPlanProvider = 'manual' | 'human_interest' | 'accrue' | 'paykonnect';
 
 /**
  * The public lifecycle status of a retirement plan.
@@ -90,25 +131,60 @@ export type PublicRetirementPlanProvider = 'manual' | 'human_interest' | 'accrue
 export type PublicRetirementPlanStatus = 'active' | 'terminated';
 
 export interface RetirementPlanListParams {
-  limit: string | null;
+  limit?: string;
   /**
+   * The tag of a company retirement plan.
    * @pattern ^crpl_
    */
-  afterId?: string | null;
+  afterId?: string;
   /**
+   * The tag of a company retirement plan.
    * @pattern ^crpl_
    */
-  beforeId?: string | null;
+  beforeId?: string;
   types?: Array<
     '401k' | 'roth_401k' | '403b' | 'roth_403b' | '457' | 'roth_457' | 'simple_ira' | 'roth_simple_ira'
-  > | null;
-  statuses: Array<PublicRetirementPlanStatus> | null;
+  >;
+  statuses?: Array<PublicRetirementPlanStatus>;
 }
 
 export interface RetirementPlanListResponse {
   hasMore: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
   count: number;
   data: Array<PublicRetirementPlan>;
+}
+
+export interface RetirementPlanCreateParams {
+  type: '401k' | 'roth_401k' | '403b' | 'roth_403b' | '457' | 'roth_457' | 'simple_ira' | 'roth_simple_ira';
+  /**
+   * @minLength 1
+   * @pattern ^\S[\s\S]*\S$|^\S$|^$
+   */
+  name: string;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveStartDate: string;
+}
+
+export interface RetirementPlanUpdateParams {
+  /**
+   * @minLength 1
+   * @pattern ^\S[\s\S]*\S$|^\S$|^$
+   */
+  name?: string | null;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveStartDate?: string | null;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveEndDate?: string | null;
 }
 export declare namespace RetirementPlans {
   export {
@@ -117,5 +193,7 @@ export declare namespace RetirementPlans {
     type PublicRetirementPlanStatus as PublicRetirementPlanStatus,
     type RetirementPlanListResponse as RetirementPlanListResponse,
     type RetirementPlanListParams as RetirementPlanListParams,
+    type RetirementPlanCreateParams as RetirementPlanCreateParams,
+    type RetirementPlanUpdateParams as RetirementPlanUpdateParams,
   };
 }

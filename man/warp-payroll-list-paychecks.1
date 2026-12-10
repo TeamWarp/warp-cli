@@ -4,13 +4,13 @@
 warp\-payroll\-list\-paychecks \- List Paychecks
 .SH "SYNOPSIS"
 .B warp payroll list\-paychecks
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List per\-worker paycheck summaries newest first with stable cursor ordering. By default, the response includes every worker type visible to the API key, including US W\-2 employees, US 1099 contractors, and global contractors; use workerTypes to narrow the results. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The maximum number of paychecks to return, from 1 to 50. Required.
+The maximum number of paychecks to return, from 1 to 50.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 Return paychecks after this paycheck ID in the stable cursor order. Cannot be used with beforeId.
@@ -18,29 +18,29 @@ Return paychecks after this paycheck ID in the stable cursor order. Cannot be us
 \fB\-\-before\-id\fR \fI<value>\fR
 Return paychecks before this paycheck ID in the stable cursor order. Cannot be used with afterId.
 .TP
-\fB\-\-payroll\-ids\fR \fI<json>\fR
-Payrolls whose paychecks should be included.
+\fB\-\-payroll\-id\fR \fI<value>\fR
+Payrolls whose paychecks should be included. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-worker\-ids\fR \fI<json>\fR
-Workers whose paychecks should be included.
+\fB\-\-worker\-id\fR \fI<value>\fR
+Workers whose paychecks should be included. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-worker\-types\fR \fI<json>\fR
-Worker classifications in effect for the paycheck to include. Omit to include every worker type visible to the API key.
+\fB\-\-worker\-type\fR \fI<value>\fR
+Worker classifications in effect for the paycheck to include. Omit to include every worker type visible to the API key. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-payroll\-types\fR \fI<json>\fR
-Payroll calculation types to include, subject to the API key permissions.
+\fB\-\-payroll\-type\fR \fI<value>\fR
+Payroll calculation types to include, subject to the API key permissions. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-statuses\fR \fI<json>\fR
-Lifecycle statuses to include. Omit to include every status.
+\fB\-\-status\fR \fI<value>\fR
+Lifecycle statuses to include. Omit to include every status. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-payment\-methods\fR \fI<json>\fR
-Payment methods to include.
+\fB\-\-payment\-method\fR \fI<value>\fR
+Payment methods to include. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-compensation\-currencies\fR \fI<json>\fR
-Paycheck compensation currencies to include.
+\fB\-\-compensation\-currency\fR \fI<value>\fR
+Paycheck compensation currencies to include. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-pay\-frequencies\fR \fI<json>\fR
-Pay cadences to include.
+\fB\-\-pay\-frequency\fR \fI<value>\fR
+Pay cadences to include. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-payday\-on\-or\-after\fR \fI<value>\fR
 Inclusive start of the half\-open payday range.
@@ -64,10 +64,10 @@ Output format: auto, json, jsonl, pretty, raw, toon, yaml.
 Error output format: auto, json, jsonl, pretty, raw, toon, yaml.
 .TP
 \fB\-\-transform\fR \fI<path>\fR
-Dot\-path transform for data output.
+GJSON path to transform data output (syntax: https://github.com/tidwall/gjson/blob/master/SYNTAX.md). A path that matches nothing prints the whole output.
 .TP
 \fB\-\-transform\-error\fR \fI<path>\fR
-Dot\-path transform for error output.
+GJSON path to transform error output. A path that matches nothing prints the whole error.
 .TP
 \fB\-r\fR, \fB\-\-raw\-output\fR
 Print transformed string values without JSON quotes.
@@ -75,13 +75,22 @@ Print transformed string values without JSON quotes.
 \fB\-\-debug\fR
 Enable SDK debug logging on standard error.
 .TP
+\fB\-\-stdin\fR
+Read JSON/YAML from stdin through EOF, waiting for delayed input.
+.TP
+\fB\-\-no\-stdin\-files\fR
+Send @ values in piped JSON/YAML as text instead of reading files.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; a command that would ask fails instead.
+.TP
 \fB\-\-api\-key\fR \fI<value>\fR
 API credential. Can also be set with the WARP_API_KEY environment variable.
 .SH "EXAMPLES"
 .PP
 .RS 4
 .nf
-warp payroll list\-paychecks \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp payroll list\-paychecks \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

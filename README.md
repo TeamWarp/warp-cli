@@ -1,8 +1,8 @@
-# warp
+# Warp
 
-This library provides convenient access to the warp REST API from the command line.
+This library provides convenient access to the Warp REST API from the command line.
 
-The full API of this library can be found in [api.md](./api.md).
+The REST API documentation can be found on [docs.warp.co](https://docs.warp.co). The full API of this library can be found in [api.md](./api.md).
 
 <br />
 
@@ -11,7 +11,10 @@ The full API of this library can be found in [api.md](./api.md).
 - [Installation](#installation)
 - [Usage](#usage)
 - [API Reference](./api.md)
+- [Signing In](#signing-in)
+- [File Arguments](#file-arguments)
 - [Shell Completion](#shell-completion)
+- [Upgrading](#upgrading)
 - [Manual Pages](#manual-pages)
 - [Authentication](#authentication)
 - [Errors](#errors)
@@ -37,18 +40,56 @@ brew install TeamWarp/tap/warp
 ```sh
 warp [resource] [command] [flags]
 
-warp benefits:health-plans list --api-key "$WARP_API_KEY" --limit 'limit' --statuses '["active"]'
+warp benefits:health-plans list --api-key "$WARP_API_KEY"
 ```
 
-The examples in the following sections assume a `client` configured as shown above.
+Every command accepts the global flags below, so the examples that follow show only what is specific to them.
 
 See the [API reference](./api.md) for every available operation.
 
 <br />
 
+## Signing In
+
+`warp login` signs you in and saves the credential for later commands, so it does not have to be passed every time. It goes into your operating system's credential store — the Keychain on macOS, the system keyring on Linux, Credential Manager on Windows — and falls back to a file in your state directory, readable only by you, when no such store is available. Either way it is filed under the base URL it was captured for, so a credential saved for one host is never sent to another. `warp logout` forgets it. A credential passed with a flag, or set in the environment, still takes precedence over a saved one.
+
+```sh
+warp login
+warp logout
+warp logout --all
+```
+
+<br />
+
+## File Arguments
+
+Any command flag or credential reads its value from a file when the value begins with `@`, so a body field holding a whole document does not have to survive shell quoting. `@file://` always sends the file as text and `@data://` always sends it base64-encoded; a bare `@` lets the file decide. A flag that uploads a file takes its path with or without the `@`. Escape a literal value that begins with `@` as `\@`. The global options (`--base-url`, `--timeout`, `--format` and the rest) are read exactly as written. Object-array flags accept a JSON object per occurrence or a whole JSON array. Repeated arrays and objects concatenate in order. A file may contain either form. Pipe a bare JSON array on stdin for a whole-array body, or a JSON object keyed by input names for other inputs. Explicit flags override stdin. Required inputs are checked after merging, before any request. A string in piped JSON or YAML that begins with `@` names a file too, sent as its text (base64 for a binary file) whatever the field's type; an upload field streams the file as its flag does, and a path parameter is never read. See the warning below. Automatic stdin detection waits up to 25 ms for the first bytes, then reads through EOF. Pass `--stdin` to wait for a delayed producer. An open pipe with no input otherwise counts as absent. For a required object body with only optional properties, `{}` explicitly supplies an empty body; stdin containing only query/header inputs also supplies an empty body. Optional bodies remain absent when stdin contains only query/header inputs. A boolean flag on its own sends `true`; give its value after `=` to send `false` (`--FLAG=false`, or `0`, `f`, `F`, `FALSE`, `False`). A flag whose field accepts null sends `null` for the bare word `null` (`--FLAG null`, or `--FLAG=null` for a boolean), as an empty value in a query string. Every value is checked against its field's type before any request: a number must be finite, an integer whole and within JavaScript's safe range, an object flag takes a JSON or YAML object, and a dotted flag for a list field (`--FILTER.LIST`) takes a JSON or YAML list; a repeatable list flag takes one item per occurrence, checked against the item type, and one whose field accepts null also takes a whole JSON or YAML list in an occurrence (`--FLAG '[a, b]'`). A value that does not fit exits 2.
+
+```sh
+warp COMMAND --FLAG @./body.json
+warp COMMAND --FLAG @file://./notes.txt
+warp COMMAND --FLAG @data://./logo.png
+warp COMMAND --FLAG '\@not-a-file'
+warp COMMAND --OBJECT_ARRAY_FLAG '[{"id":"a"},{"id":"b"}]'
+warp COMMAND --OBJECT_ARRAY_FLAG '{"id":"a"}' --OBJECT_ARRAY_FLAG '{"id":"b"}'
+warp COMMAND --BOOLEAN_FLAG=false
+warp COMMAND --NULLABLE_FLAG null
+cat ./body.json | warp COMMAND
+cat ./body.json | warp COMMAND --stdin
+curl -s https://example.com/input.json | warp COMMAND --no-stdin-files
+```
+
+> [!WARNING]
+> Piped JSON or YAML is trusted like the command line: a `@` value in it reads a local file into the
+> request. Before piping data you did not write (a downloaded file, an API response, model output),
+> pass `--no-stdin-files` so every piped value is sent as text, or escape its `@` values as `\@`.
+> Only regular files are read from piped input.
+
+<br />
+
 ## Shell Completion
 
-`warp completion <shell>` prints a completion script for bash, zsh, and fish. Add the matching line to your shell startup file to complete commands, subcommands, and flags with Tab.
+`warp completion <shell>` prints a completion script for bash, zsh, fish, and pwsh. Add the matching line to your shell startup file to complete commands, subcommands, and flags with Tab. If you switched from another build of this command, regenerate any completion script you saved from it.
 
 ```sh
 # bash (~/.bashrc)
@@ -59,13 +100,30 @@ eval "$(warp completion zsh)"
 
 # fish (~/.config/fish/config.fish)
 warp completion fish | source
+
+# PowerShell ($PROFILE)
+warp completion pwsh | Out-String | Invoke-Expression
+```
+
+<br />
+
+## Upgrading
+
+`warp upgrade` installs the latest release. When warp was installed through a package manager — Homebrew — it runs that manager's own upgrade instead of replacing files the manager owns. `warp upgrade --check` reports the latest version without installing it, and `warp uninstall` says how to remove this installation. warp also checks GitHub Releases for a newer release at most once a day, and mentions it on stderr when one exists. The check is skipped entirely when output is redirected, when `CI` is set, and under `sudo`; set `WARP_NO_UPDATE_NOTIFIER` or `NO_UPDATE_NOTIFIER` to turn it off everywhere.
+
+```sh
+warp upgrade --check
+warp upgrade
+
+# Never check for a newer release
+export WARP_NO_UPDATE_NOTIFIER=1
 ```
 
 <br />
 
 ## Manual Pages
 
-Installing the package globally also installs man pages. `man warp` lists every command, and each command has its own page named after the command with spaces and `:` replaced by `-`.
+Installing the package globally also installs man pages. `man warp` lists every command, and each command has its own page named after the command with spaces and `:` replaced by `-`. `warp @manpages -o <dir>` writes the same pages, gzipped, into `<dir>/man1/` for packaging.
 
 ```sh
 man warp
@@ -76,11 +134,11 @@ man warp-<resource>-<command>
 
 ## Authentication
 
-Pass credentials to the generated client constructor. Environment variables are read automatically when supported by the target runtime.
+Pass credentials as the flags below on any command. A credential that names an environment variable is read from it when its flag is not passed.
 
 | Option | Type | Default | Description |
 | --- | --- | --- | --- |
-| `--api-key` | `string \| provider` | - | Credential for the apiKey scheme. Defaults to WARP_API_KEY. |
+| `--api-key` | `<value>` | - | Credential for the apiKey scheme. Defaults to WARP_API_KEY. |
 
 Declared schemes:
 
@@ -90,7 +148,7 @@ Declared schemes:
 
 ## Errors
 
-Failed requests print a structured error to standard error and exit with a status that identifies the failure class. The error body carries the API's own `message` plus a stable `code`, the HTTP `status`, the `requestId`, and — where one applies — an actionable `hint`. Usage errors (exit `2`) are reported as a plain message instead, since no request was made. Exit statuses: `0` success, `1` `error`, `2` `usage`, `10` `auth-failed`, `11` `not-found`, `12` `rate-limited`, `13` `client-error`, `14` `server-error`, `15` `connection-error`.
+Failed requests print a structured error to standard error and exit with a status that identifies the failure class. The error body carries the API's own `message` plus a stable `code`, the HTTP `status`, the `requestId`, and — where one applies — an actionable `hint`. When the API answered with a JSON error payload, its parsed form is under `body`, so structured details such as an API-specific error code or field errors can be read without parsing `message`. Usage errors (exit `2`) are reported as a plain message instead, since no request was made. Exit statuses: `0` success, `1` `error`, `2` `usage`, `10` `auth-failed`, `11` `not-found`, `12` `rate-limited`, `13` `client-error`, `14` `server-error`, `15` `connection-error`.
 
 Documented error statuses: `400`, `401`, `403`, `404`, `409`, `422`, `429`, `500`.
 
@@ -106,6 +164,8 @@ Configure the generated client by setting any of these options when you create i
 | `--timeout` | `<ms>` | - | Request timeout in milliseconds. |
 | `--max-retries` | `<count>` | - | Number of retries for retryable failures. |
 | `--debug` | `flag` | - | Enable SDK debug logging. |
+| `--stdin` | `flag` | - | Read JSON/YAML from stdin through EOF, waiting for delayed input. |
+| `--no-stdin-files` | `flag` | - | Send @ values in piped JSON/YAML as text instead of reading files. |
 
 <br />
 
@@ -119,10 +179,14 @@ Generated clients support request timeouts and retry temporary failures such as 
 
 - `--format <format>` — output format: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`.
 - `--format-error <format>` — error output format: `auto`, `json`, `jsonl`, `pretty`, `raw`, `toon`, or `yaml`.
+- `--format pretty` — output for reading in a terminal: a list of objects as a table with a column per field, its widest columns cut to fit the terminal, and anything else as a key/value card whose values wrap to fit. A list that only fits by cutting a column below ten characters prints as the card too. Cards stay unwrapped and table columns stay uncut when output is redirected.
+- `--format-error pretty` — error output for reading in a terminal: `[ERROR]` and the message, then a `Hint:` line when there is advice, then the HTTP status and request id when the error carries them, in place of the structured error. Usage errors print the same way.
 - `--format toon` — token-efficient structured output for AI agents; uniform lists collapse into one header plus a row per item, with a definitive item count.
-- `--transform <path>` and `--transform-error <path>` — dot-path transform for data/error output.
+- `--format raw` — for a command that returns one JSON or text response, the body exactly as the server sent it, byte for byte when piped; streaming, WebSocket and signed-upload commands print their usual output. A command that writes bytes (a download, a command whose response is binary, or a signed upload whose confirm step answers with a file) refuses a typed `--format raw`, as it refuses any typed `--format`, and writes its bytes as usual when `raw` is the configured default. With `--transform`, the selected value as compact JSON (a string from a JSON body keeps its quotes unless `-r` is given). Format names are matched ignoring case.
+- `--transform <path>` and `--transform-error <path>` — transform data/error output with a [GJSON path](https://github.com/tidwall/gjson/blob/master/SYNTAX.md), such as `data.#.name` or `data.#(id=="b").name`. A path that selects nothing prints the whole value (an all-match query or a projection still prints `[]`). An unknown `@modifier` is refused before the request is sent; write `\@name` for a key that starts with `@`. `@pretty` and `@ugly` change no layout, since `--format` decides it; `@pretty`'s `sortKeys` option still sorts object keys.
 - `--raw-output`, `-r` — print transformed string values without JSON quotes.
 - `--max-items <count>` — bound iterator, streaming, and WebSocket command output.
+- `--no-input` — never prompt: a command that would ask fails instead, the same as it does without a terminal. Every command and group accepts it, before or after any subcommand, so a script can append it to any command line. The `help` command is the exception: it takes the flag only after the command it describes (`help <command> --no-input`).
 - Errors carry a stable `code` and an actionable `hint` beside the API's own message, and each failure class exits with its own status: `1` `error`, `2` `usage`, `10` `auth-failed`, `11` `not-found`, `12` `rate-limited`, `13` `client-error`, `14` `server-error`, `15` `connection-error`.
 
 <br />

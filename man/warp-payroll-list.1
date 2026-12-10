@@ -4,13 +4,13 @@
 warp\-payroll\-list \- List Payrolls
 .SH "SYNOPSIS"
 .B warp payroll list
-\fB\-\-limit\fR \fI<value>\fR [\fIoptions\fR]
+[\fIoptions\fR]
 .SH "DESCRIPTION"
 List payroll summaries newest first with stable cursor ordering. Every amount in totals is expressed in fundingCurrency, the currency the employer uses to fund the payroll. Line\-derived categories are converted and rounded per paycheck before aggregation, while netPay remains provider\-authoritative. Payroll type visibility follows the API key permissions. All lifecycle statuses are included unless statuses are provided.
 .SH "OPTIONS"
 .TP
 \fB\-\-limit\fR \fI<value>\fR
-The maximum number of payrolls to return, from 1 to 50. Required.
+The maximum number of payrolls to return, from 1 to 50.
 .TP
 \fB\-\-after\-id\fR \fI<value>\fR
 Return payrolls after this payroll ID in the stable cursor order. Cannot be used with beforeId.
@@ -18,17 +18,17 @@ Return payrolls after this payroll ID in the stable cursor order. Cannot be used
 \fB\-\-before\-id\fR \fI<value>\fR
 Return payrolls before this payroll ID in the stable cursor order. Cannot be used with afterId.
 .TP
-\fB\-\-types\fR \fI<json>\fR
-Payroll calculation types to include.
+\fB\-\-type\fR \fI<value>\fR
+Payroll calculation types to include. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-subtypes\fR \fI<json>\fR
-Payroll subtypes to include.
+\fB\-\-subtype\fR \fI<value>\fR
+Payroll subtypes to include. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-statuses\fR \fI<json>\fR
-Lifecycle statuses to include. Omit to include every status.
+\fB\-\-status\fR \fI<value>\fR
+Lifecycle statuses to include. Omit to include every status. Repeat the flag to pass multiple values.
 .TP
-\fB\-\-pay\-frequencies\fR \fI<json>\fR
-Pay cadences to include.
+\fB\-\-pay\-frequency\fR \fI<value>\fR
+Pay cadences to include. Repeat the flag to pass multiple values.
 .TP
 \fB\-\-payday\-on\-or\-after\fR \fI<value>\fR
 Inclusive start of the half\-open payday range.
@@ -58,10 +58,10 @@ Output format: auto, json, jsonl, pretty, raw, toon, yaml.
 Error output format: auto, json, jsonl, pretty, raw, toon, yaml.
 .TP
 \fB\-\-transform\fR \fI<path>\fR
-Dot\-path transform for data output.
+GJSON path to transform data output (syntax: https://github.com/tidwall/gjson/blob/master/SYNTAX.md). A path that matches nothing prints the whole output.
 .TP
 \fB\-\-transform\-error\fR \fI<path>\fR
-Dot\-path transform for error output.
+GJSON path to transform error output. A path that matches nothing prints the whole error.
 .TP
 \fB\-r\fR, \fB\-\-raw\-output\fR
 Print transformed string values without JSON quotes.
@@ -69,13 +69,22 @@ Print transformed string values without JSON quotes.
 \fB\-\-debug\fR
 Enable SDK debug logging on standard error.
 .TP
+\fB\-\-stdin\fR
+Read JSON/YAML from stdin through EOF, waiting for delayed input.
+.TP
+\fB\-\-no\-stdin\-files\fR
+Send @ values in piped JSON/YAML as text instead of reading files.
+.TP
+\fB\-\-no\-input\fR
+Never prompt; a command that would ask fails instead.
+.TP
 \fB\-\-api\-key\fR \fI<value>\fR
 API credential. Can also be set with the WARP_API_KEY environment variable.
 .SH "EXAMPLES"
 .PP
 .RS 4
 .nf
-warp payroll list \-\-api\-key "$WARP_API_KEY" \-\-limit 'limit'
+warp payroll list \-\-api\-key "$WARP_API_KEY"
 .fi
 .RE
 .SH "ENVIRONMENT"

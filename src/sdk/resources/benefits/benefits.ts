@@ -20,6 +20,8 @@ import {
   type PublicRetirementPlanStatus,
   type RetirementPlanListResponse,
   type RetirementPlanListParams,
+  type RetirementPlanCreateParams,
+  type RetirementPlanUpdateParams,
 } from './retirement-plans';
 import * as DeductionsAPI from './deductions';
 import {
@@ -37,6 +39,8 @@ import {
   type PercentageContribution,
   type DeductionListResponse,
   type DeductionListParams,
+  type DeductionCreateParams,
+  type DeductionUpdateParams,
 } from './deductions';
 
 export class Benefits extends APIResource {
@@ -66,6 +70,8 @@ export declare namespace Benefits {
     type PublicRetirementPlanStatus as PublicRetirementPlanStatus,
     type RetirementPlanListResponse as RetirementPlanListResponse,
     type RetirementPlanListParams as RetirementPlanListParams,
+    type RetirementPlanCreateParams as RetirementPlanCreateParams,
+    type RetirementPlanUpdateParams as RetirementPlanUpdateParams,
   };
 
   export {
@@ -83,5 +89,7 @@ export declare namespace Benefits {
     type PercentageContribution as PercentageContribution,
     type DeductionListResponse as DeductionListResponse,
     type DeductionListParams as DeductionListParams,
+    type DeductionCreateParams as DeductionCreateParams,
+    type DeductionUpdateParams as DeductionUpdateParams,
   };
 }

@@ -10,20 +10,52 @@ export class Deductions extends APIResource {
   /**
    * List current payroll benefit deductions. Defaults to active deductions. A deduction whose effectiveEndDate has elapsed is reported and filtered as terminated.
    *
-   * @param {DeductionListParams} query - The parameters to send with the request.
+   * @param {DeductionListParams} [query] - The parameters to send with the request.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
    * @returns {APIPromise<DeductionListResponse>} Success
    *
    * @example
    * ```ts
-   * const deduction = await client.benefits.deductions.list({
-   *   limit: 'limit',
-   *   statuses: ['active'],
+   * const deduction = await client.benefits.deductions.list();
+   * ```
+   */
+  list(
+    query: DeductionListParams | null | undefined = {},
+    options?: RequestOptions,
+  ): APIPromise<DeductionListResponse> {
+    return this._client.get('/v1/benefits/deductions', { query, ...options });
+  }
+
+  /**
+   * Create a benefit deduction for a worker.
+   *
+   * @param {DeductionCreateParams} body - The request body to send.
+   * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
+   * @returns {APIPromise<PublicBenefitDeduction>}
+   *
+   * @example
+   * ```ts
+   * const publicBenefitDeduction = await client.benefits.deductions.create({
+   *   workerId: 'wrk_1234',
+   *   type: 'medical',
+   *   calculation: {
+   *     type: 'fixed_amount',
+   *     frequency: 'monthly',
+   *     employeeContribution: {
+   *       amount: 0,
+   *       currency: 'USD',
+   *     },
+   *     employerContribution: {
+   *       amount: 0,
+   *       currency: 'USD',
+   *     },
+   *   },
+   *   effectiveStartDate: '',
    * });
    * ```
    */
-  list(query: DeductionListParams, options?: RequestOptions): APIPromise<DeductionListResponse> {
-    return this._client.get('/v1/benefits/deductions', { query, ...options });
+  create(body: DeductionCreateParams, options?: RequestOptions): APIPromise<PublicBenefitDeduction> {
+    return this._client.post('/v1/benefits/deductions', { body, ...options });
   }
 
   /**
@@ -31,7 +63,7 @@ export class Deductions extends APIResource {
    *
    * @param {string} id - The version-group tag of a payroll benefit deduction. Stable across edits.
    * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
-   * @returns {APIPromise<PublicBenefitDeduction>} The current version of a stable payroll benefit deduction.
+   * @returns {APIPromise<PublicBenefitDeduction>}
    *
    * @example
    * ```ts
@@ -40,6 +72,27 @@ export class Deductions extends APIResource {
    */
   get(id: string, options?: RequestOptions): APIPromise<PublicBenefitDeduction> {
     return this._client.get(__scalarPath`/v1/benefits/deductions/${id}`, options);
+  }
+
+  /**
+   * Update a benefit deduction. The calculation type cannot change.
+   *
+   * @param {string} id - The version-group tag of a payroll benefit deduction. Stable across edits.
+   * @param {DeductionUpdateParams} body - The request body to send.
+   * @param {RequestOptions} [options] - Options to apply to the request, such as headers and an abort signal.
+   * @returns {APIPromise<PublicBenefitDeduction>}
+   *
+   * @example
+   * ```ts
+   * const publicBenefitDeduction = await client.benefits.deductions.update('pbdg_1234', {});
+   * ```
+   */
+  update(
+    id: string,
+    body: DeductionUpdateParams,
+    options?: RequestOptions,
+  ): APIPromise<PublicBenefitDeduction> {
+    return this._client.patch(__scalarPath`/v1/benefits/deductions/${id}`, { body, ...options });
   }
 }
 
@@ -97,7 +150,10 @@ export interface PublicBenefitDeduction {
     | 'pucc'
     | 'voluntary'
     | 'post_tax'
-    | 'other';
+    | 'other'
+    | 'voluntary_life'
+    | 'miscellaneous'
+    | 'retirement_loan_repayment';
   /**
    * Whether the deduction recurs or applies once.
    */
@@ -313,17 +369,19 @@ export interface PercentageContribution {
 }
 
 export interface DeductionListParams {
-  limit: string | null;
+  limit?: string;
   /**
+   * The version-group tag of a payroll benefit deduction. Stable across edits.
    * @pattern ^pbdg_
    */
-  afterId?: string | null;
+  afterId?: string;
   /**
+   * The version-group tag of a payroll benefit deduction. Stable across edits.
    * @pattern ^pbdg_
    */
-  beforeId?: string | null;
-  workerIds?: Array<string> | null;
-  categories?: Array<PublicBenefitDeductionCategory> | null;
+  beforeId?: string;
+  workerIds?: Array<string>;
+  categories?: Array<PublicBenefitDeductionCategory>;
   types?: Array<
     | 'medical'
     | 'dental'
@@ -355,16 +413,473 @@ export interface DeductionListParams {
     | 'voluntary'
     | 'post_tax'
     | 'other'
-  > | null;
-  statuses: Array<PublicBenefitDeductionStatus> | null;
-  healthPlanIds?: Array<string> | null;
-  retirementPlanIds?: Array<string> | null;
+    | 'voluntary_life'
+    | 'miscellaneous'
+    | 'retirement_loan_repayment'
+  >;
+  statuses?: Array<PublicBenefitDeductionStatus>;
+  healthPlanIds?: Array<string>;
+  retirementPlanIds?: Array<string>;
 }
 
 export interface DeductionListResponse {
   hasMore: boolean;
+  /**
+   * @minimum -9007199254740991
+   * @maximum 9007199254740991
+   */
   count: number;
   data: Array<PublicBenefitDeduction>;
+}
+
+export interface DeductionCreateParams {
+  /**
+   * The id of the worker.
+   * @pattern ^wrk_
+   */
+  workerId: string;
+  /**
+   * The payroll deduction type to create. Use retirement_loan_repayment when a worker repays a retirement plan loan, such as a 401(k) loan, through payroll.
+   */
+  type:
+    | 'medical'
+    | 'dental'
+    | 'vision'
+    | 'life'
+    | 'short_term_disability'
+    | 'long_term_disability'
+    | '401k'
+    | 'roth_401k'
+    | '403b'
+    | 'roth_403b'
+    | '457'
+    | 'roth_457'
+    | 'simple_ira'
+    | 'roth_simple_ira'
+    | 'hsa'
+    | 'fsa_medical'
+    | 'fsa_dependent_care'
+    | 'transit'
+    | 'parking'
+    | 'accident'
+    | 'cancer'
+    | 'critical_illness'
+    | 'hospital'
+    | 'medical_other'
+    | 'nqdc'
+    | 'nontaxable_fringe'
+    | 'retirement_loan_repayment';
+  /**
+   * Both contributions must be supplied.
+   */
+  calculation: DeductionCreateParams.FixedAmountBenefitInput | DeductionCreateParams.PercentageBenefitInput;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveStartDate: string;
+  /**
+   * A matching company plan, or null for a planless deduction.
+   */
+  plan?: DeductionCreateParams.UnionMember0 | DeductionCreateParams.UnionMember1 | null;
+  /**
+   * @minLength 1
+   * @pattern ^\S[\s\S]*\S$|^\S$|^$
+   */
+  name?: string | null;
+  recurrence?: 'recurring' | 'one_time' | null;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveEndDate?: string | null;
+}
+
+export namespace DeductionCreateParams {
+  export interface FixedAmountBenefitInput {
+    type: 'fixed_amount';
+    frequency: 'monthly' | 'per_paycheck' | null;
+    /**
+     * A non-negative amount in cents. Currently only USD is accepted.
+     */
+    employeeContribution: FixedAmountBenefitInput.EmployeeContribution;
+    /**
+     * A non-negative amount in cents. Currently only USD is accepted.
+     */
+    employerContribution: FixedAmountBenefitInput.EmployerContribution;
+  }
+
+  export namespace FixedAmountBenefitInput {
+    export interface EmployeeContribution {
+      /**
+       * minor units — cents, e.g. 2345 for $23.45
+       * @minimum 0
+       * @maximum 9007199254740991
+       */
+      amount: number;
+      currency:
+        | 'USD'
+        | 'AUD'
+        | 'BGN'
+        | 'BRL'
+        | 'CAD'
+        | 'CHF'
+        | 'CZK'
+        | 'DKK'
+        | 'EUR'
+        | 'GBP'
+        | 'HKD'
+        | 'HUF'
+        | 'IDR'
+        | 'INR'
+        | 'JPY'
+        | 'MYR'
+        | 'NOK'
+        | 'NZD'
+        | 'CNY'
+        | 'PLN'
+        | 'RON'
+        | 'TRY'
+        | 'SEK'
+        | 'SGD'
+        | 'AED'
+        | 'ARS'
+        | 'BDT'
+        | 'BWP'
+        | 'CLP'
+        | 'COP'
+        | 'CRC'
+        | 'EGP'
+        | 'FJD'
+        | 'GEL'
+        | 'GHS'
+        | 'ILS'
+        | 'KES'
+        | 'KRW'
+        | 'LKR'
+        | 'MAD'
+        | 'MXN'
+        | 'NPR'
+        | 'PHP'
+        | 'PKR'
+        | 'THB'
+        | 'UAH'
+        | 'UGX'
+        | 'UYU'
+        | 'VND'
+        | 'ZAR'
+        | 'ZMW'
+        | 'TND'
+        | 'NGN'
+        | 'RSD'
+        | 'TWD'
+        | 'GTQ'
+        | 'HNL'
+        | 'DOP'
+        | 'SAR'
+        | 'XAF'
+        | 'PEN';
+    }
+
+    export interface EmployerContribution {
+      /**
+       * minor units — cents, e.g. 2345 for $23.45
+       * @minimum 0
+       * @maximum 9007199254740991
+       */
+      amount: number;
+      currency:
+        | 'USD'
+        | 'AUD'
+        | 'BGN'
+        | 'BRL'
+        | 'CAD'
+        | 'CHF'
+        | 'CZK'
+        | 'DKK'
+        | 'EUR'
+        | 'GBP'
+        | 'HKD'
+        | 'HUF'
+        | 'IDR'
+        | 'INR'
+        | 'JPY'
+        | 'MYR'
+        | 'NOK'
+        | 'NZD'
+        | 'CNY'
+        | 'PLN'
+        | 'RON'
+        | 'TRY'
+        | 'SEK'
+        | 'SGD'
+        | 'AED'
+        | 'ARS'
+        | 'BDT'
+        | 'BWP'
+        | 'CLP'
+        | 'COP'
+        | 'CRC'
+        | 'EGP'
+        | 'FJD'
+        | 'GEL'
+        | 'GHS'
+        | 'ILS'
+        | 'KES'
+        | 'KRW'
+        | 'LKR'
+        | 'MAD'
+        | 'MXN'
+        | 'NPR'
+        | 'PHP'
+        | 'PKR'
+        | 'THB'
+        | 'UAH'
+        | 'UGX'
+        | 'UYU'
+        | 'VND'
+        | 'ZAR'
+        | 'ZMW'
+        | 'TND'
+        | 'NGN'
+        | 'RSD'
+        | 'TWD'
+        | 'GTQ'
+        | 'HNL'
+        | 'DOP'
+        | 'SAR'
+        | 'XAF'
+        | 'PEN';
+    }
+  }
+
+  export interface PercentageBenefitInput {
+    type: 'percentage';
+    employeeContribution: PercentageBenefitInput.EmployeeContribution;
+    employerContribution: PercentageBenefitInput.EmployerContribution;
+  }
+
+  export namespace PercentageBenefitInput {
+    export interface EmployeeContribution {
+      percentage: number | 'Infinity' | '-Infinity' | 'NaN';
+    }
+
+    export interface EmployerContribution {
+      percentage: number | 'Infinity' | '-Infinity' | 'NaN';
+    }
+  }
+
+  export interface UnionMember0 {
+    type: 'health_plan';
+    /**
+     * The tag of a company health plan.
+     * @pattern ^chpl_
+     */
+    id: string;
+  }
+
+  export interface UnionMember1 {
+    type: 'retirement_plan';
+    /**
+     * The tag of a company retirement plan.
+     * @pattern ^crpl_
+     */
+    id: string;
+  }
+}
+
+export interface DeductionUpdateParams {
+  /**
+   * @minLength 1
+   * @pattern ^\S[\s\S]*\S$|^\S$|^$
+   */
+  name?: string | null;
+  /**
+   * Both contributions must be supplied.
+   */
+  calculation?:
+    | DeductionUpdateParams.FixedAmountBenefitInput
+    | DeductionUpdateParams.PercentageBenefitInput
+    | null;
+  recurrence?: 'recurring' | 'one_time' | null;
+  status?: 'active' | 'terminated' | null;
+  /**
+   * @pattern ^\d{4}-\d{2}-\d{2}$
+   */
+  effectiveEndDate?: string | null;
+}
+
+export namespace DeductionUpdateParams {
+  export interface FixedAmountBenefitInput {
+    type: 'fixed_amount';
+    frequency: 'monthly' | 'per_paycheck' | null;
+    /**
+     * A non-negative amount in cents. Currently only USD is accepted.
+     */
+    employeeContribution: FixedAmountBenefitInput.EmployeeContribution;
+    /**
+     * A non-negative amount in cents. Currently only USD is accepted.
+     */
+    employerContribution: FixedAmountBenefitInput.EmployerContribution;
+  }
+
+  export namespace FixedAmountBenefitInput {
+    export interface EmployeeContribution {
+      /**
+       * minor units — cents, e.g. 2345 for $23.45
+       * @minimum 0
+       * @maximum 9007199254740991
+       */
+      amount: number;
+      currency:
+        | 'USD'
+        | 'AUD'
+        | 'BGN'
+        | 'BRL'
+        | 'CAD'
+        | 'CHF'
+        | 'CZK'
+        | 'DKK'
+        | 'EUR'
+        | 'GBP'
+        | 'HKD'
+        | 'HUF'
+        | 'IDR'
+        | 'INR'
+        | 'JPY'
+        | 'MYR'
+        | 'NOK'
+        | 'NZD'
+        | 'CNY'
+        | 'PLN'
+        | 'RON'
+        | 'TRY'
+        | 'SEK'
+        | 'SGD'
+        | 'AED'
+        | 'ARS'
+        | 'BDT'
+        | 'BWP'
+        | 'CLP'
+        | 'COP'
+        | 'CRC'
+        | 'EGP'
+        | 'FJD'
+        | 'GEL'
+        | 'GHS'
+        | 'ILS'
+        | 'KES'
+        | 'KRW'
+        | 'LKR'
+        | 'MAD'
+        | 'MXN'
+        | 'NPR'
+        | 'PHP'
+        | 'PKR'
+        | 'THB'
+        | 'UAH'
+        | 'UGX'
+        | 'UYU'
+        | 'VND'
+        | 'ZAR'
+        | 'ZMW'
+        | 'TND'
+        | 'NGN'
+        | 'RSD'
+        | 'TWD'
+        | 'GTQ'
+        | 'HNL'
+        | 'DOP'
+        | 'SAR'
+        | 'XAF'
+        | 'PEN';
+    }
+
+    export interface EmployerContribution {
+      /**
+       * minor units — cents, e.g. 2345 for $23.45
+       * @minimum 0
+       * @maximum 9007199254740991
+       */
+      amount: number;
+      currency:
+        | 'USD'
+        | 'AUD'
+        | 'BGN'
+        | 'BRL'
+        | 'CAD'
+        | 'CHF'
+        | 'CZK'
+        | 'DKK'
+        | 'EUR'
+        | 'GBP'
+        | 'HKD'
+        | 'HUF'
+        | 'IDR'
+        | 'INR'
+        | 'JPY'
+        | 'MYR'
+        | 'NOK'
+        | 'NZD'
+        | 'CNY'
+        | 'PLN'
+        | 'RON'
+        | 'TRY'
+        | 'SEK'
+        | 'SGD'
+        | 'AED'
+        | 'ARS'
+        | 'BDT'
+        | 'BWP'
+        | 'CLP'
+        | 'COP'
+        | 'CRC'
+        | 'EGP'
+        | 'FJD'
+        | 'GEL'
+        | 'GHS'
+        | 'ILS'
+        | 'KES'
+        | 'KRW'
+        | 'LKR'
+        | 'MAD'
+        | 'MXN'
+        | 'NPR'
+        | 'PHP'
+        | 'PKR'
+        | 'THB'
+        | 'UAH'
+        | 'UGX'
+        | 'UYU'
+        | 'VND'
+        | 'ZAR'
+        | 'ZMW'
+        | 'TND'
+        | 'NGN'
+        | 'RSD'
+        | 'TWD'
+        | 'GTQ'
+        | 'HNL'
+        | 'DOP'
+        | 'SAR'
+        | 'XAF'
+        | 'PEN';
+    }
+  }
+
+  export interface PercentageBenefitInput {
+    type: 'percentage';
+    employeeContribution: PercentageBenefitInput.EmployeeContribution;
+    employerContribution: PercentageBenefitInput.EmployerContribution;
+  }
+
+  export namespace PercentageBenefitInput {
+    export interface EmployeeContribution {
+      percentage: number | 'Infinity' | '-Infinity' | 'NaN';
+    }
+
+    export interface EmployerContribution {
+      percentage: number | 'Infinity' | '-Infinity' | 'NaN';
+    }
+  }
 }
 export declare namespace Deductions {
   export {
@@ -381,5 +896,7 @@ export declare namespace Deductions {
     type PercentageContribution as PercentageContribution,
     type DeductionListResponse as DeductionListResponse,
     type DeductionListParams as DeductionListParams,
+    type DeductionCreateParams as DeductionCreateParams,
+    type DeductionUpdateParams as DeductionUpdateParams,
   };
 }
