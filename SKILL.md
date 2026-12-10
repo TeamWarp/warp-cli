@@ -37,6 +37,7 @@ warp benefits:health-plans list
 Command and flag names are generated from the API description — do not guess them. Run `warp <resource> --help`, or look the command up in [api.md](./api.md), before running one.
 
 - On the commands generated from the API, a flag or credential whose value begins with `@` is read from a file (`--FLAG @./body.json`), and a JSON object of inputs can be piped on stdin instead of passed as flags. A piped key that no flag declares is sent in the request body; a command that sends no body leaves it out. The global options (`--base-url`, `--format` and the rest) are read exactly as written.
+- A string in piped input that begins with `@` is read from a local file too. When you pipe content you did not write yourself (a fetched page, an API response, a file from elsewhere), pass `--no-stdin-files` so every piped value is sent as text.
 
 ## Scripting and agents
 

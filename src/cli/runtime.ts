@@ -27,6 +27,7 @@ import { getPath, transformPathProblem } from './gjson';
 import { encodeToon } from './toon.js';
 import { takeWarnings } from './credentials';
 import { type CliAuthDefinition, UsageError, runLogin, runLogout, storedCredentials } from './login';
+import { redactUrl } from '../sdk/internal/utils/log';
 
 const LOGIN_COMMAND = 'warp login';
 
@@ -208,6 +209,7 @@ type GlobalOptions = {
   readonly rawOutput?: boolean;
   readonly debug?: boolean;
   readonly stdin?: boolean;
+  readonly noStdinFiles?: boolean;
   readonly noInput?: boolean;
   readonly maxItems?: string;
 };
@@ -274,6 +276,7 @@ export const createProgram = ({
     .option('-r, --raw-output', 'Print transformed string values without JSON quotes')
     .option('--debug', 'Enable SDK debug logging')
     .option('--stdin', 'Read JSON/YAML from stdin through EOF, waiting for delayed input')
+    .addOption(noStdinFilesOption())
     .addOption(noInputOption());
 
   program.hook('preAction', (_program, actionCommand) => {
@@ -432,10 +435,10 @@ type CommandExit = { _exit(exitCode: number, code: string, message: string): nev
 // Commander's report is written through `usageErrorText` for the same reason: every command
 // passes through here, so `--format-error pretty` renders a usage error the way it renders a
 // failed request. Every other format hands the report to the `outputError` the command already
-// had — Commander's own, or one custom code set through `cli.program` — so that keeps working.
+// had — Commander's own, or one that extension code set through `cli.program` — so that keeps working.
 const usageExitCode = (command: Command): Command => {
   const current = command.configureOutput().outputError;
-  // A command can come through here twice (custom code's tree walk repeats the runtime's own), and
+  // A command can come through here twice (extension code's tree walk repeats the runtime's own), and
   // a `.command()` child shares its parent's output settings, so the handler found may be one of
   // ours; the one it wraps is used instead, or every report would be rewritten twice.
   const wrapped =
@@ -739,7 +742,8 @@ const environmentLabel = (name: string): string =>
 //
 // It prints through the same writer every generated command uses and takes its own `--format`, so a
 // script can read the URLs straight out of it (`--format json`) instead of parsing the table a human
-// reads.
+// reads. The URLs are printed masked, as every URL the CLI prints is: a userinfo up to its last
+// `@` and a credential query value read `***`.
 //
 // "Default" is the environment a command without `--environment` uses, so an exported
 // environment variable naming a configured one moves the mark there: every such command now goes
@@ -758,7 +762,9 @@ const addEnvironmentsCommand = (
       : defaultEnvironment;
     return environments.map((environment) => ({
       name: environment.name,
-      url: environment.url,
+      // Printed, in every format: a configured URL is masked like any other URL the CLI prints. The
+      // URL requests go to is read from the table itself, never from this row.
+      url: redactUrl(environment.url),
       default: environment.name === effective,
     }));
   };
@@ -985,6 +991,19 @@ const credentialBaseUrl = (
 const authFlowHelp = (auth: CliAuthDefinition): string =>
   '\nSign-in flows:\n' + auth.methods.map((method) => '  ' + method.name + '  ' + method.label).join('\n');
 
+/**
+ * `--no-stdin-files` as a plain switch read as `noStdinFiles`, not as Commander's negation of a
+ * `--stdin-files` option: a spec param named `stdin-files` would otherwise get `false` written into it.
+ */
+const noStdinFilesOption = (): Option => {
+  const option = new Option(
+    '--no-stdin-files',
+    'Send @ values in piped JSON/YAML as text instead of reading files',
+  );
+  option.negate = false;
+  return option;
+};
+
 // `--no-input` as a plain switch read as `noInput`, not as Commander's negation of `--input`: a
 // spec param named `input` registers `--input <value>`, and a negation would write `false` into it.
 const noInputOption = (): Option => {
@@ -998,7 +1017,7 @@ const noInputOption = (): Option => {
 // to any command line must not meet "unknown option". Generated commands and groups register it
 // themselves; this gives it to the runtime's own leaves (`completion`, `logout`, `upgrade`, `context`,
 // …). Every group here came from `ensureCommandPath`, which registered it with positional options.
-// Custom code runs later: its chain commands and groups get the flag as they are built, and a
+// Extension code runs later: its chain commands and groups get the flag as they are built, and a
 // command it adds straight on Commander keeps only the flags it declares.
 const acceptNoInput = (command: Command): void => {
   const declared = command.options.some((option) => option.long === '--no-input');
@@ -1079,6 +1098,7 @@ const addGeneratedCommand = (
     .option('-r, --raw-output', 'Print transformed string values without JSON quotes')
     .option('--debug', 'Enable SDK debug logging')
     .option('--stdin', 'Read JSON/YAML from stdin through EOF, waiting for delayed input')
+    .addOption(noStdinFilesOption())
     .addOption(noInputOption());
 
   // Mirrored on the subcommand for the same reason the client options below are: so it can be
@@ -1235,7 +1255,7 @@ const TYPED_WORDS = new WeakMap<Command, number>();
  * anywhere without a subcommand after it (`<binary> --format json`, `<binary> --format json widgets`,
  * `<binary> widgets --format json`), an unknown command, topic or flag all still exit 2. The count is
  * the words the program parsed (`TYPED_WORDS`), not `command.args`: the program parses its own
- * global flags and leaves them out of every `args`. Custom code that calls `help({ error: true })` on
+ * global flags and leaves them out of every `args`. Extension code that calls `help({ error: true })` on
  * the program before it has parsed anything gets the bare answer too; `command.error(...)` is the way
  * to fail with a message.
  *
@@ -1402,6 +1422,7 @@ const runGeneratedCommand = async (
       command.opts<Record<string, unknown>>(),
       positionalValues,
       Boolean(commandOptions.stdin || rootOptions.stdin),
+      !(commandOptions.noStdinFiles || rootOptions.noStdinFiles),
       occurrences,
     );
 
@@ -1657,6 +1678,7 @@ const callArguments = async (
   options: Record<string, unknown>,
   positionalValues: readonly unknown[],
   waitForStdin: boolean,
+  stdinFiles: boolean,
   occurrences: readonly FlagOccurrence[] = [],
 ): Promise<{
   readonly args: readonly unknown[];
@@ -1725,7 +1747,12 @@ const callArguments = async (
   }
 
   const stdin = await readStdinValue(waitForStdin);
-  const stdinParams = wholeBodyStdinParams(definition, stdin);
+  const stdinParams = expandPipedFileArgs(
+    definition,
+    wholeBodyStdinParams(definition, stdin),
+    { ...flagParams, ...positionalParams },
+    stdinFiles,
+  );
   // Whether stdin was a single value rather than an object of inputs, which `readStdinValue` wraps as `body`.
   const pipedValue = stdin !== undefined && PIPED_VALUES.has(stdin);
   const params = mergeObjects(stdinParams, { ...flagParams, ...positionalParams });
@@ -1811,6 +1838,89 @@ const wholeBodyStdinParams = (
     [key]: body,
   };
 };
+
+/**
+ * Reads the files a piped JSON or YAML document names, the way a nested `@` in a JSON blob flag does:
+ * every string in it that is a file argument (`@path`, `@file://…`, `@data://…`) becomes the file, as
+ * text, or base64 for a binary file, whatever the field kind, and `\@` stays a literal `@`. `@-` is
+ * refused, since the document itself was standard input. Only the strings of the document itself are
+ * walked: a `@` inside a file it names is data (see `FlagValueOrigin`).
+ *
+ * The pipe is trusted as far as the command line is, so data piped from somewhere the caller does not
+ * control can name local files. `enabled` is false under `--no-stdin-files`, which leaves every piped
+ * value as written, and only regular files are read, so a piped `@/dev/zero` or FIFO cannot hang the
+ * command.
+ *
+ * A top-level upload key takes a piped `@path` the way its flag takes one, as a stream of the file;
+ * a value without the `@` stays as written, with a `\@` escape dropped. Every other key is left as
+ * piped when nothing would send its expanded value the way a flag would: a path param (a file never
+ * names a resource), a signed-upload file or byte-output path (its flag reads or writes the file
+ * itself), the whole top-level key that holds a nested upload (the leaf flag streams the file, where
+ * the generic read would send base64 text), a signing key (its flag trims the trailing newline the
+ * generic read keeps), a key a flag or positional overrides (`overrides`, laid over the pipe key by
+ * key), a union body the member flags replace or a top-level member of it one of them overrides
+ * (`bodyOverrides`, laid over the piped body the same way), and a key a command without a request
+ * body drops. Reading those would open files nothing sends, and fail on a missing one.
+ */
+const expandPipedFileArgs = (
+  definition: CliCommandDefinition,
+  params: Record<string, unknown>,
+  overrides: Record<string, unknown>,
+  enabled: boolean,
+  bodyOverrides?: Record<string, unknown>,
+): Record<string, unknown> => {
+  if (!enabled) return params;
+  /** Whether a flag stands for a whole top-level key rather than a dotted leaf inside one. */
+  const topLevel = (flag: CliFlagDefinition): boolean => !flag.objectPath || flag.objectPath.length === 0;
+  const uploads = new Set(
+    definition.flags
+      .filter((flag) => topLevel(flag) && (flag.valueKind === 'file' || flag.itemKind === 'file'))
+      .map((flag) => flag.paramKey),
+  );
+  const kept = new Set(
+    [
+      ...definition.positional,
+      ...definition.flags.filter(
+        (flag) =>
+          flag.location === 'path' ||
+          (!topLevel(flag) && (flag.valueKind === 'file' || flag.itemKind === 'file')),
+      ),
+    ].map((flag) => flag.paramKey),
+  );
+  const declared = new Set([...definition.positional, ...definition.flags].map((flag) => flag.paramKey));
+  /** Whether a piped key goes on exactly as written: see the list above. */
+  const left = (key: string): boolean =>
+    kept.has(key) || hasInput(overrides, key) || (definition.bodyless === true && !declared.has(key));
+  /**
+   * One piped upload value: a `@path` string, or a list of them, opened as its flag opens one. Any
+   * other string is text, with a `\@` escape dropped.
+   */
+  const upload = (value: unknown): unknown => {
+    if (Array.isArray(value)) return value.map(upload);
+    if (typeof value !== 'string') return value;
+    return fileArgRest(value) === undefined
+      ? unescapeFileArg(value)
+      : uploadStream(value, PIPED_INPUT_LABEL, true);
+  };
+  /** One piped top-level key, with its files read unless it is left as written. */
+  const expand = (key: string, value: unknown): unknown => {
+    if (left(key)) return value;
+    if (uploads.has(key)) return upload(value);
+    if (bodyOverrides === undefined || key !== definition.bodyParamKey)
+      return expandFileArgs(value, PIPED_INPUT_LABEL, true);
+    if (!isPlainObject(value)) return value;
+    return Object.fromEntries(
+      Object.entries(value).map(([member, item]) => [
+        member,
+        hasInput(bodyOverrides, member) ? item : expandFileArgs(item, PIPED_INPUT_LABEL, true),
+      ]),
+    );
+  };
+  return Object.fromEntries(Object.entries(params).map(([key, value]) => [key, expand(key, value)]));
+};
+
+/** How a file-argument failure in piped input names its source, since no flag spelled the path. */
+const PIPED_INPUT_LABEL = 'piped input';
 
 const paramsValue = (params: Record<string, unknown>, definition: CliCommandDefinition): unknown => {
   if (definition.bodyParamKey === undefined) return params;
@@ -2071,8 +2181,9 @@ const unescapeFileArg = (value: string): string =>
 
 // Resolves one scalar value: a file argument becomes the file's contents, `\@` becomes a literal `@`,
 // and anything else is passed through untouched. `handleFallback: false` keeps a missing bare `@name`
-// an error (see `readBareFileArg`), which is what a credential needs.
-const flagValue = (value: string, label: string, handleFallback = true): FlagValue => {
+// an error (see `readBareFileArg`), which is what a credential needs. `regularOnly` refuses anything
+// but a regular file (see `readFileArg`).
+const flagValue = (value: string, label: string, handleFallback = true, regularOnly = false): FlagValue => {
   const rest = fileArgRest(value);
   if (rest === undefined) {
     const unescaped = unescapeFileArg(value);
@@ -2080,17 +2191,19 @@ const flagValue = (value: string, label: string, handleFallback = true): FlagVal
   }
   if (rest.startsWith(FILE_ARG_TEXT_SCHEME)) {
     return {
-      text: readFileArg(rest.slice(FILE_ARG_TEXT_SCHEME.length), label, true).toString('utf8'),
+      text: readFileArg(rest.slice(FILE_ARG_TEXT_SCHEME.length), label, true, regularOnly).toString('utf8'),
       origin: 'file',
     };
   }
   if (rest.startsWith(FILE_ARG_DATA_SCHEME)) {
     return {
-      text: readFileArg(rest.slice(FILE_ARG_DATA_SCHEME.length), label, true).toString('base64'),
+      text: readFileArg(rest.slice(FILE_ARG_DATA_SCHEME.length), label, true, regularOnly).toString('base64'),
       origin: 'encoded',
     };
   }
-  const bytes = handleFallback ? readBareFileArg(rest, label) : readFileArg(rest, label, false);
+  const bytes = handleFallback
+    ? readBareFileArg(rest, label, regularOnly)
+    : readFileArg(rest, label, false, regularOnly);
   // No such file, and the name reads as a handle: the value goes on as the text that was typed. See
   // `readBareFileArg`. Its origin is "escaped" because, like `\@handle`, it is text and is never parsed.
   if (bytes === undefined) return { text: value, origin: 'escaped' };
@@ -2104,16 +2217,28 @@ const flagValue = (value: string, label: string, handleFallback = true): FlagVal
 // A `file://` or `data://` value is a URL and is percent-decoded as one; a bare `@path` is not a URL
 // and is opened exactly as typed, or a file genuinely named `100%20pct.txt` would be looked up as
 // `100 pct.txt`.
-const readFileArg = (source: string, label: string, url: boolean): Buffer => {
+//
+// `regularOnly` is for input the caller may not have written (piped data): a FIFO blocks until a
+// writer comes and a device such as `/dev/zero` never ends, so only a regular file is read.
+const readFileArg = (source: string, label: string, url: boolean, regularOnly = false): Buffer => {
   const path = url ? fileUrlToPath(source) : source;
   if (STDIN_FILE_ARG_PATHS.has(path)) return readStdinFileArg(label);
   try {
+    if (regularOnly) assertRegularFile(path);
     return readFileSync(path);
   } catch (error) {
     // The system error rides along as the cause, so a caller can tell a missing file from any other
     // failure without parsing the message (see `readBareFileArg`).
     throw new Error(fileArgFailure(label, path, error), { cause: error });
   }
+};
+
+/**
+ * Throws unless `path` is a regular file, following symlinks. A missing path throws the system error
+ * itself, so `readBareFileArg` still sees its ENOENT.
+ */
+const assertRegularFile = (path: string): void => {
+  if (!statSync(path).isFile()) throw new Error('not a regular file');
 };
 
 // Kept out of the help, README and man page on purpose: commands written for other CLIs send a bare
@@ -2123,9 +2248,9 @@ const readFileArg = (source: string, label: string, url: boolean): Buffer => {
 // does not exist (a permission error is still reported), and only a name with no `.`, `/` or `\`,
 // which a handle never has and nearly every path does (the backslash is Windows' separator). `\@`
 // stays the documented way to send a literal `@`. `undefined` means "send the value as typed".
-const readBareFileArg = (source: string, label: string): Buffer | undefined => {
+const readBareFileArg = (source: string, label: string, regularOnly = false): Buffer | undefined => {
   try {
-    return readFileArg(source, label, false);
+    return readFileArg(source, label, false, regularOnly);
   } catch (error) {
     const cause = error instanceof Error ? (error.cause as { code?: unknown } | undefined) : undefined;
     if (cause?.code === 'ENOENT' && source !== '' && !/[./\\]/u.test(source)) return undefined;
@@ -2153,7 +2278,7 @@ let stdinReader: string | undefined;
 let stdinReservedBy: string | undefined;
 
 // What the file argument in `stdinReader` read. A client option is resolved each time a client is
-// built (custom code calling `ctx.client()` from a hook, then the command itself), so the reserving
+// built (extension code calling `ctx.client()` from a hook, then the command itself), so the reserving
 // client option reading standard input again is handed these bytes rather than refused.
 let stdinReaderBytes: Buffer | undefined;
 
@@ -2288,10 +2413,12 @@ const uploadPath = (value: string): string => {
 
 // `createReadStream` defers a missing file to an asynchronous `error` event, which surfaces as an
 // unhandled rejection rather than a usage error, so the path is checked before the stream is opened.
-const uploadStream = (value: string, label: string): unknown => {
+// `regularOnly` holds a piped value to regular files, as `readFileArg` does.
+const uploadStream = (value: string, label: string, regularOnly = false): unknown => {
   const path = uploadPath(value);
   try {
     accessSync(path, fsConstants.R_OK);
+    if (regularOnly) assertRegularFile(path);
   } catch (error) {
     throw new Error(fileArgFailure(label, path, error));
   }
@@ -2299,13 +2426,16 @@ const uploadStream = (value: string, label: string): unknown => {
 };
 
 // `@` works inside a JSON or YAML blob too (`--metadata '{"notes": "@notes.txt"}'`), so a nested
-// field names a file the same way a flag does. Only a blob typed on the command line is walked; see
-// `FlagValueOrigin` for why a blob read out of a file is not.
-const expandFileArgs = (value: unknown, label: string): unknown => {
-  if (typeof value === 'string') return flagValue(value, label).text;
-  if (Array.isArray(value)) return value.map((item) => expandFileArgs(item, label));
+// field names a file the same way a flag does. A blob typed on the command line is walked, and so is
+// piped input (`expandPipedFileArgs`); see `FlagValueOrigin` for why a blob read out of a file is not.
+// `regularOnly` is set for piped input; see `readFileArg`.
+const expandFileArgs = (value: unknown, label: string, regularOnly = false): unknown => {
+  if (typeof value === 'string') return flagValue(value, label, true, regularOnly).text;
+  if (Array.isArray(value)) return value.map((item) => expandFileArgs(item, label, regularOnly));
   if (isPlainObject(value)) {
-    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, expandFileArgs(item, label)]));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [key, expandFileArgs(item, label, regularOnly)]),
+    );
   }
   return value;
 };
@@ -2506,6 +2636,36 @@ const structuredShape = (
   return undefined;
 };
 
+/** The item kinds a whole list given to one occurrence of a nullable list flag may be split into. */
+const SPLIT_LIST_ITEM_KINDS: ReadonlySet<CliValueKind> = new Set(['string', 'number', 'integer', 'boolean']);
+
+/**
+ * Splits one occurrence of a nullable list flag that holds a whole JSON or YAML list (`--tag '[a, b]'`)
+ * into items, each then read like an occurrence of its own. Such a flag stands for a free-form value
+ * that may be null, and a list is its natural spelling; repeated occurrences still add items, and a
+ * bare word stays one item. Only a value that opens with `[` and parses as a list of scalars is split,
+ * so a lone item that merely contains a comma or bracket is sent as typed, and a list of lists or
+ * objects stays one literal item for the item type to judge.
+ *
+ * The list is read with YAML's failsafe schema, which resolves no scalar: every item keeps the text it
+ * was written with, so `[01234]` sends `01234`, `[1.0]` is `1.0` and a long number keeps its digits,
+ * and the item type then checks that text as it would a typed word (`[1.5]` is no integer). A JSON
+ * list reads the same way, since JSON flow syntax is YAML flow syntax. Lists of lists and of free-form
+ * values are never split: each of their occurrences is one item that may itself be a list.
+ */
+const nullableListOccurrence = (value: unknown, itemKind: CliValueKind): string[] | undefined => {
+  if (!SPLIT_LIST_ITEM_KINDS.has(itemKind) || typeof value !== 'string' || !value.trimStart().startsWith('['))
+    return undefined;
+  let parsed: unknown;
+  try {
+    parsed = parseYaml(value, { schema: 'failsafe' });
+  } catch {
+    return undefined;
+  }
+  if (!Array.isArray(parsed) || !parsed.every((item) => typeof item === 'string')) return undefined;
+  return parsed;
+};
+
 /**
  * Decodes one flag value into its kind, and refuses one that does not read as that kind, before
  * anything is sent. File contents are not treated as further file-read instructions.
@@ -2525,7 +2685,17 @@ const coerceValue = (
     if (nullable && value.length === 1 && value[0] === 'null') return null;
     const elementKind = kind === 'array' ? (itemKind ?? 'unknown') : kind;
     const objects = kind === 'array' && itemKind === 'object';
-    const items = value.map((item) =>
+    /**
+     * One occurrence as the items it stands for: a whole list split by `nullableListOccurrence`, or
+     * the occurrence itself. Under `checkOnly`, a split item naming a file is left for `callArguments`,
+     * as a typed `@` occurrence is (see `checkTypedValues`), so the check never opens it or reads the pipe.
+     */
+    const split = (item: unknown): unknown[] => {
+      const items = nullableListOccurrence(item, elementKind);
+      return items === undefined ? [item] : checkOnly ? items.filter((part) => !part.startsWith('@')) : items;
+    };
+    const occurrences = nullable && kind === 'array' && !objects ? value.flatMap(split) : value;
+    const items = occurrences.map((item) =>
       coerceValue(item, elementKind, undefined, label, {
         checkOnly,
         ...(objects ? { shape: 'objectList' } : {}),
@@ -3236,16 +3406,48 @@ const errorBody = (
       name: record.name,
       // Stable class identifier so a caller can branch on the kind of failure without parsing prose.
       code: errorCode(record, SDK),
-      // The upstream message is passed through untouched; advice goes in `hint` beside it, so a
-      // caller logging the message never loses what the API actually said.
-      message: record.message ?? String(error),
+      // The upstream message is passed through with only URL credentials masked; advice goes in
+      // `hint` beside it, so a caller logging the message never loses what the API actually said.
+      message: printableValue(record.message ?? String(error)),
       status: record.status,
       requestId: record.requestID ?? record.requestId,
       ...(hint !== undefined ? { hint } : {}),
-      body: record.body ?? record.error,
+      body: printableValue(record.body ?? record.error),
     };
   }
-  return { code: 'error', message: String(error) };
+  return { code: 'error', message: printableValue(String(error)) };
+};
+
+/**
+ * A copy of `value` for printing, with the credentials in every URL held by one of its strings or
+ * object keys masked (`redactUrl`, the embedded SDK's printed-URL redaction).
+ *
+ * Masked string by string, before the value is serialized: JSON doubles every backslash, so a
+ * JSON-escaped `https:\/\/user:pass@host` inside a string would no longer read as a URL once
+ * serialized. Arrays and plain objects are walked, and a value with a `toJSON` (a `URL`, a `Date`)
+ * is walked as what JSON would print for it; anything else (a number, a class instance) is kept as
+ * it is. Only the path being walked counts as seen, so a value that appears twice is masked both
+ * times and only a real cycle prints as `[Circular]`; past a fixed depth a value prints as
+ * `[Truncated]` rather than unmasked. The value handed in is never changed.
+ */
+export const printableValue = (value: unknown, seen: WeakSet<object> = new WeakSet(), depth = 0): unknown => {
+  if (typeof value === 'string') return redactUrl(value);
+  if (!value || typeof value !== 'object') return value;
+  if (seen.has(value)) return '[Circular]';
+  if (depth > 64) return '[Truncated]';
+  const toJSON = (value as { toJSON?: unknown }).toJSON;
+  if (typeof toJSON === 'function') return printableValue(toJSON.call(value), seen, depth + 1);
+  const prototype = Object.getPrototypeOf(value);
+  if (!Array.isArray(value) && prototype !== Object.prototype && prototype !== null) return value;
+  seen.add(value);
+  try {
+    if (Array.isArray(value)) return value.map((item) => printableValue(item, seen, depth + 1));
+    return Object.fromEntries(
+      Object.entries(value).map(([key, item]) => [redactUrl(key), printableValue(item, seen, depth + 1)]),
+    );
+  } finally {
+    seen.delete(value);
+  }
 };
 
 // Stable error class for the failure, derived from the HTTP status, or from the SDK error class

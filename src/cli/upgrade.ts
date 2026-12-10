@@ -22,6 +22,10 @@ import { basename, dirname, isAbsolute, join } from 'node:path';
 
 import type { Command } from 'commander';
 
+// The embedded SDK's printed-URL redaction, for every URL an error here names: a registry from the
+// user's npm config can carry a token in its query, and a download URL is printed when it fails.
+import { redactUrl } from '../sdk/internal/utils/log';
+
 /**
  * Release coordinates and the per-manager upgrade commands, fixed at generation time.
  *
@@ -868,7 +872,9 @@ const latestNpmVersion = async (distTags: readonly string[], signal?: AbortSigna
     ...(signal ? { signal } : {}),
   });
   if (!response.ok) {
-    throw new Error(`could not read the dist-tags of ${pkg} from ${registry} (HTTP ${response.status})`);
+    throw new Error(
+      `could not read the dist-tags of ${pkg} from ${redactUrl(registry)} (HTTP ${response.status})`,
+    );
   }
   const body: unknown = JSON.parse(
     (await readCapped(response, response.url || registry, MAX_METADATA_BYTES)).toString('utf8'),
@@ -883,7 +889,7 @@ const latestNpmVersion = async (distTags: readonly string[], signal?: AbortSigna
     if (typeof found !== 'string' || !RELEASE_TAG.test(found)) continue;
     if (!best || isNewerRelease(found, best.version)) best = { version: found, distTag };
   }
-  if (!best) throw new Error(`${pkg} has no ${distTags.join(' or ')} release on ${registry}`);
+  if (!best) throw new Error(`${pkg} has no ${distTags.join(' or ')} release on ${redactUrl(registry)}`);
   return best;
 };
 
@@ -992,11 +998,11 @@ const download = async (url: string): Promise<Buffer> =>
   withTimeout(
     async (signal) => {
       const response = await fetch(url, { signal });
-      if (!response.ok) throw new Error(`could not download ${url} (HTTP ${response.status})`);
+      if (!response.ok) throw new Error(`could not download ${redactUrl(url)} (HTTP ${response.status})`);
       return readCapped(response, url);
     },
     DOWNLOAD_TIMEOUT_MS,
-    url,
+    redactUrl(url),
   );
 
 /**
@@ -1016,7 +1022,7 @@ const readCapped = async (response: Response, url: string, limit = MAX_DOWNLOAD_
   // switch would be dead code today; add one here if a sub-megabyte cap is ever introduced.
   /** The refusal, named once because the declared length and the running total both raise it. */
   const tooLarge = (): Error =>
-    new Error(`${url} is larger than the ${Math.round(limit / 1_000_000)}MB limit`);
+    new Error(`${redactUrl(url)} is larger than the ${Math.round(limit / 1_000_000)}MB limit`);
 
   const declared = Number(response.headers.get('content-length') ?? '');
   if (Number.isFinite(declared) && declared > limit) throw tooLarge();
