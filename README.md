@@ -11,12 +11,11 @@ The REST API documentation can be found on [docs.warp.co](https://docs.warp.co).
 - [Installation](#installation)
 - [Usage](#usage)
 - [API Reference](./api.md)
-- [Signing In](#signing-in)
+- [Authentication](#authentication)
 - [File Arguments](#file-arguments)
 - [Shell Completion](#shell-completion)
 - [Upgrading](#upgrading)
 - [Manual Pages](#manual-pages)
-- [Authentication](#authentication)
 - [Errors](#errors)
 - [Client Options](#client-options)
 - [Retries and Timeouts](#retries-and-timeouts)
@@ -40,24 +39,58 @@ brew install TeamWarp/tap/warp
 ```sh
 warp [resource] [command] [flags]
 
-warp benefits:health-plans list --api-key "$WARP_API_KEY"
+warp benefits:health-plans list
 ```
 
-Every command accepts the global flags below, so the examples that follow show only what is specific to them.
+Every command accepts the global flags below, so the examples that follow show only what is specific to them. They also leave out each credential the CLI can find on its own; see [Authentication](#authentication) to set one up.
 
 See the [API reference](./api.md) for every available operation.
 
 <br />
 
-## Signing In
+## Authentication
 
-`warp login` signs you in and saves the credential for later commands, so it does not have to be passed every time. It goes into your operating system's credential store — the Keychain on macOS, the system keyring on Linux, Credential Manager on Windows — and falls back to a file in your state directory, readable only by you, when no such store is available. Either way it is filed under the base URL it was captured for, so a credential saved for one host is never sent to another. `warp logout` forgets it. A credential passed with a flag, or set in the environment, still takes precedence over a saved one.
+Sign in once with `warp login`, and every command uses the saved credential; in scripts and CI, set its environment variable instead. A command looks for its credential in its flag first, then in its environment variable, then in what `warp login` saved. The command examples in this README leave out each credential the CLI can find on its own, so set one up first.
+
+```sh
+# sign in once; later commands use the saved credential
+warp login
+
+# or set it in the environment, for scripts and CI
+export WARP_API_KEY='...'
+
+# or pass it on a single command
+warp COMMAND --api-key "$WARP_API_KEY"
+```
+
+### Signing in
+
+`warp login` signs you in and saves the credential for later commands, so it does not have to be passed every time. Signing in is interactive, so a script or CI job passes the credential as a flag or an environment variable instead. It goes into your operating system's credential store — the Keychain on macOS, the system keyring on Linux, Credential Manager on Windows — and falls back to a file in your state directory, readable only by you, when no such store is available. Either way it is filed under the base URL it was captured for, so a credential saved for one host is never sent to another. Set `WARP_CREDENTIALS_FILE` to keep that file at another path. To sign in against another base URL, pass `--base-url <url>` or set `WARP_BASE_URL`; later commands use that credential whenever they call the same base URL. When a saved credential stops working, requests fail with an `Authentication failed` error that says to run `warp login` again.
 
 ```sh
 warp login
+```
+
+### Signing out
+
+`warp logout` forgets the credential saved for the base URL a command would call now: the default, or the one `--base-url <url>` or `WARP_BASE_URL` names. `warp logout --all` forgets every saved credential, for every base URL. A credential passed with a flag or set in the environment is never saved, so `logout` leaves it alone and it keeps working; unset the variable to stop using it.
+
+```sh
 warp logout
 warp logout --all
 ```
+
+### Flags and environment variables
+
+Every command accepts these flags. A credential that names an environment variable is read from it when its flag is not passed.
+
+| Option | Type | Default | Description |
+| --- | --- | --- | --- |
+| `--api-key` | `<value>` | - | Credential for the apiKey scheme. Defaults to WARP_API_KEY. |
+
+Declared schemes:
+
+- `apiKey` API key in header `x-api-key`
 
 <br />
 
@@ -129,20 +162,6 @@ Installing the package globally also installs man pages. `man warp` lists every 
 man warp
 man warp-<resource>-<command>
 ```
-
-<br />
-
-## Authentication
-
-Pass credentials as the flags below on any command. A credential that names an environment variable is read from it when its flag is not passed.
-
-| Option | Type | Default | Description |
-| --- | --- | --- | --- |
-| `--api-key` | `<value>` | - | Credential for the apiKey scheme. Defaults to WARP_API_KEY. |
-
-Declared schemes:
-
-- `apiKey` API key in header `x-api-key`
 
 <br />
 
