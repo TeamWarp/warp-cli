@@ -16,6 +16,8 @@ export type {
   PublicRetirementPlanStatus,
   RetirementPlanListParams,
   RetirementPlanListResponse,
+  RetirementPlanCreateParams,
+  RetirementPlanUpdateParams,
 } from './retirement-plans';
 export { Deductions } from './deductions';
 export type {
@@ -32,4 +34,6 @@ export type {
   PercentageContribution,
   DeductionListParams,
   DeductionListResponse,
+  DeductionCreateParams,
+  DeductionUpdateParams,
 } from './deductions';
