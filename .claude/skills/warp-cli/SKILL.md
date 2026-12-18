@@ -22,9 +22,9 @@ Set a credential in the environment; every command that calls the API reads it f
 
 Prefer the variable to the flag: a value passed on the command line is visible in the process list while the command runs and stays in shell history and transcripts afterwards.
 
-A person at a terminal can run `warp login` once instead, which signs in and saves the credential for later commands. It goes into your operating system's credential store — the Keychain on macOS, the system keyring on Linux, Credential Manager on Windows — and falls back to a file in your state directory, readable only by you, when no such store is available. Either way it is filed under the base URL it was captured for, so a credential saved for one host is never sent to another. `warp logout` forgets it. A credential passed with a flag, or set in the environment, still takes precedence over a saved one.
+A person at a terminal can run `warp login` once instead, which signs in and saves the credential for later commands. It goes into your operating system's credential store — the Keychain on macOS, the system keyring on Linux, Credential Manager on Windows — and falls back to a file in your state directory, readable only by you, when no such store is available. Either way it is filed under the base URL it was captured for, so a credential saved for one host is never sent to another. `warp logout` forgets it, and `warp status` shows whether one is saved. A credential passed with a flag, or set in the environment, still takes precedence over a saved one.
 
-Do not run `warp login` from a script or an agent: a flow that reads a credential refuses a non-terminal stdin outright, and a browser or device flow waits for a person to finish signing in elsewhere before it gives up. Set the environment variable instead.
+Do not run `warp login` from a script or an agent: a flow that reads a credential refuses a non-terminal stdin outright, and a browser or device flow waits for a person to finish signing in elsewhere before it gives up. Set the environment variable instead. `warp status --format json` reports whether a credential is already saved (its signedIn field) without prompting, refreshing or sending a request.
 
 ## Running commands
 

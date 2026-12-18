@@ -3890,7 +3890,9 @@ const groups = [
 const auth = {
   loginPath: ['login'],
   logoutPath: ['logout'],
+  statusPath: ['status'],
   loginCommand: 'warp login',
+  statusCommand: 'warp status',
   storeName: 'warp',
   storeEnv: 'WARP_CREDENTIALS_FILE',
   baseUrlEnv: 'WARP_BASE_URL',
@@ -3916,7 +3918,7 @@ const agentGuide = {
     nonInteractive:
       'Endpoint commands never prompt, so they are safe to run non-interactively. Pass --no-input to never prompt: a command that would ask fails instead, the same as it does without a terminal. warp login prompts by design: see authentication.',
     authentication:
-      'Pass credentials as flags on any command: --api-key (or WARP_API_KEY). A credential that names an environment variable is read from it when its flag is not passed. A credential passed with a flag, or set in the environment, still takes precedence over a saved one. Do not run warp login from a script or an agent: a flow that reads a credential refuses a non-terminal stdin outright, and a browser or device flow waits for a person to finish signing in elsewhere before it gives up. Set the credential through its environment variable or flag instead.',
+      'Pass credentials as flags on any command: --api-key (or WARP_API_KEY). A credential that names an environment variable is read from it when its flag is not passed. A credential passed with a flag, or set in the environment, still takes precedence over a saved one. Do not run warp login from a script or an agent: a flow that reads a credential refuses a non-terminal stdin outright, and a browser or device flow waits for a person to finish signing in elsewhere before it gives up. Set the credential through its environment variable or flag instead. warp status --format json reports whether a credential is already saved (its signedIn field) without prompting, refreshing or sending a request.',
     errors:
       "Failed requests print a structured error to standard error and exit with a status that identifies the failure class. It is written in the format --format-error names (auto when the flag is not passed); pass --format-error json to read it as one JSON document. The error body carries the API's own message plus a stable code, the HTTP status, the requestId, and — where one applies — an actionable hint. When the API answered with a JSON error payload, its parsed form is under body, so structured details such as an API-specific error code or field errors can be read without parsing message. Branch on the exit status rather than on stderr text: 0 success, 1 error, 2 usage, 10 auth-failed, 11 not-found, 12 rate-limited, 13 client-error, 14 server-error, 15 connection-error. A failed request repeats its class on stderr as a stable code, with a hint when there is a concrete next step; exit 2 is a plain message with no structured body, because the command never ran. exitCodes lists every status the runtime classifies, with its code, and every status a command owns, naming that command.",
   },

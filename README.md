@@ -80,6 +80,15 @@ warp logout
 warp logout --all
 ```
 
+### Checking your sign-in
+
+`warp status` shows whether a credential is saved for the base URL a command would call and where it is kept. It also names any credential environment variable that is set, since a command reads that first. It never prompts or sends a request, so a script can run it, and `--format json` prints the answer as data (its `signedIn` field).
+
+```sh
+warp status
+warp status --format json
+```
+
 ### Flags and environment variables
 
 Every command accepts these flags. A credential that names an environment variable is read from it when its flag is not passed.
