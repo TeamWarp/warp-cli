@@ -26,7 +26,16 @@ import { setNoInput } from './prompt';
 import { getPath, transformPathProblem } from './gjson';
 import { encodeToon } from './toon.js';
 import { takeWarnings } from './credentials';
-import { type CliAuthDefinition, UsageError, runLogin, runLogout, storedCredentials } from './login';
+import {
+  type CliAuthDefinition,
+  UsageError,
+  loginHintBaseUrl,
+  runLogin,
+  runLogout,
+  statusReport,
+  statusText,
+  storedCredentials,
+} from './login';
 import { redactUrl } from '../sdk/internal/utils/log';
 
 const LOGIN_COMMAND = 'warp login';
@@ -318,7 +327,7 @@ export const createProgram = ({
 
   if (completions) addCompletionCommand(program, binaryName, completions);
   addHiddenCompatibilityCommands(program, binaryName, manPages);
-  if (auth) addAuthCommands(program, auth, selection);
+  if (auth) addAuthCommands(program, auth, selection, defaultFormat, clientOptions);
   if (addUpgradeCommands) addUpgradeCommands(program, binaryName, version);
 
   // Everything registered above that `addGeneratedCommand` did not mark is the runtime's own
@@ -927,20 +936,25 @@ const resolveEnvironment = (
   return selected;
 };
 
-// `login`/`logout` sit at the top level unless the API already claims one of those names, in
-// which case they fall back under an `auth` parent. That parent is created here rather than
-// from the command table, so it needs its own description or `--help` lists a bare `auth`,
-// which is the very thing the group table exists to prevent. Both paths are described so
-// whichever one creates the group first carries it.
-const authGroups = (auth: CliAuthDefinition): readonly CliCommandGroup[] => [
-  { commandPath: auth.loginPath.slice(0, -1), description: 'Sign in and out' },
-  { commandPath: auth.logoutPath.slice(0, -1), description: 'Sign in and out' },
-];
+// `login`, `logout` and `status` sit at the top level, or under the group the config names,
+// unless the API already claims those names (see `commandPaths` in the emitter). A group is
+// created here rather than from the command table, so it needs its own description or `--help`
+// lists a bare `auth`, which is the very thing the group table exists to prevent. Every path is
+// described so whichever one creates the group first carries it. Extension code that adds a
+// command under the same group reaches it through `ensureCommandPath` too, which finds this
+// group by name, so the two share it rather than registering a second group of that name.
+const authGroups = (auth: CliAuthDefinition): readonly CliCommandGroup[] =>
+  [auth.loginPath, auth.logoutPath, auth.statusPath].map((path) => ({
+    commandPath: path.slice(0, -1),
+    description: 'Sign in and out, and show the saved sign-in',
+  }));
 
 const addAuthCommands = (
   program: Command,
   auth: CliAuthDefinition,
   selection: EnvironmentSelection,
+  defaultFormat: OutputFormat,
+  clientOptions: readonly CliClientOptionDefinition[],
 ): void => {
   const flows = auth.methods.map((method) => method.name).join(', ');
   const login = usageExitCode(new Command(auth.loginPath.at(-1) ?? 'login'))
@@ -993,17 +1007,58 @@ const addAuthCommands = (
     });
   addEnvironmentOption(logout, selection);
   ensureCommandPath(program, auth.logoutPath.slice(0, -1), authGroups(auth)).addCommand(logout);
+
+  const flagNames = Object.fromEntries(clientOptions.map((option) => [option.clientKey, option.name]));
+  const status: Command = usageExitCode(new Command(auth.statusPath.at(-1) ?? 'status'))
+    .description('Show whether a credential is saved for the API, and until when')
+    .showHelpAfterError()
+    .option('--base-url <url>', 'Show the credentials saved for this base URL instead of the default')
+    .option(
+      '--format <format>',
+      'Output format: auto, json, jsonl, pretty, raw, toon, yaml',
+      (value: string) => formatOption(status, '--format', value),
+    )
+    .action(async (_options: unknown, command: Command) => {
+      const options = command.optsWithGlobals<GlobalOptions>();
+      const environment = resolveEnvironment(options, command, selection);
+      const requested = command.opts<{ format?: string }>().format ?? program.opts<GlobalOptions>().format;
+      await runAuthCommand(command, async () => {
+        const report = statusReport(
+          auth,
+          credentialBaseUrl(auth, options.baseUrl, environment),
+          environment,
+          flagNames,
+        );
+        if (requested === undefined || requested === 'auto' || requested === 'pretty') {
+          const baseUrlFlag = options.baseUrl?.trim();
+          const hintUrl = baseUrlFlag ? loginHintBaseUrl(baseUrlFlag) : undefined;
+          const hint = baseUrlFlag
+            ? LOGIN_COMMAND + ' --base-url ' + (hintUrl === undefined ? '<url>' : shellQuote(hintUrl))
+            : loginCommandFor(environment);
+          return statusText(auth, report, hint);
+        }
+        await writeOutput(report, { format: normalizeFormat(requested, defaultFormat), title: 'status' });
+        return undefined;
+      });
+    });
+  addEnvironmentOption(status, selection);
+  ensureCommandPath(program, auth.statusPath.slice(0, -1), authGroups(auth)).addCommand(status);
 };
 
-// Lets `login` and `logout` take `--environment` after the verb, as every request command does.
+// Lets `login`, `logout` and `status` take `--environment` after the verb, as every request command does.
 const addEnvironmentOption = (command: Command, selection: EnvironmentSelection): void => {
   if (selection.environments.length > 0)
     command.option('--environment <name>', environmentFlagDescription(selection));
 };
 
-const runAuthCommand = async (command: Command, run: () => string | Promise<string>): Promise<void> => {
+const runAuthCommand = async (
+  command: Command,
+  run: () => string | undefined | Promise<string | undefined>,
+): Promise<void> => {
   try {
-    processStdout.write((await run()) + '\n');
+    // `undefined` is a command that wrote its own output, as `status` does in a structured format.
+    const line = await run();
+    if (line !== undefined) processStdout.write(line + '\n');
   } catch (error) {
     writeErrorMessage(command, error instanceof Error ? error.message : String(error));
     process.exitCode = error instanceof UsageError ? 2 : 10;

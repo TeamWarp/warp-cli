@@ -5,6 +5,7 @@ export const manPages = [
   'warp.1',
   'warp-login.1',
   'warp-logout.1',
+  'warp-status.1',
   'warp-benefits-health-plans-list.1',
   'warp-benefits-health-plans-get.1',
   'warp-benefits-retirement-plans-list.1',
